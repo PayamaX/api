@@ -29,26 +29,20 @@ services:
         depends_on:
             pgdb:
                 condition: service_healthy
-            oseg:
-                condition: service_healthy
             kc:
                 condition: service_healthy
         environment:
             - StorageConfig__AccessKey=FILE_S3_KEY
             - StorageConfig__SecretKey=SECRET33
-            - SPRING_CONFIG_IMPORT=optional:configtree:/run/secrets/
             - SPRING_FLYWAY_URL=jdbc:postgresql://pgdb:5432/pax
             - SPRING_FLYWAY_USER=pax_ddl_fw
             - SPRING_DATASOURCE_URL=jdbc:postgresql://pgdb:5432/pax
             - PAX_ADMIN_URL=${PAX_ADMIN_URL}
-        secrets:
-            - source: pg_pax_ddl_fw_password
-              target: spring.flyway.password
-            - source: pg_pax_dml_api_password
-              target: spring.datasource.password
-            - source: pg_pax_dml_api_password
-              target: spring.r2dbc.password
         volumes:
+            # File names are Spring property names. A directory mount stays a real
+            # file. Compose file secrets on Docker Desktop come through as directories
+            # whose listing fails with ENOTSUP, which aborts configtree.
+            - ./.secrets/api:/run/secrets:ro
             - ./assets/tls/root-ca.pem:/usr/share/opensearch/config/root-ca.pem
             - ./assets/tls/client.pem:/usr/share/opensearch/config/client.pem
             - ./assets/tls/client-key.pem:/usr/share/opensearch/config/client-key.pem
@@ -76,14 +70,14 @@ services:
 
     sw-mt:
         image: chrislusf/seaweedfs:latest
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__sw_master
         hostname: pax-sw-master
         command: master
 
     sw-vl:
         image: chrislusf/seaweedfs:latest
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__sw_volume
         hostname: pax-sw-volume
         command: volume -mserver=sw-mt:9333 -dir=/data
@@ -94,7 +88,7 @@ services:
 
     sw-fl:
         image: chrislusf/seaweedfs:latest
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__sw_filer
         hostname: pax-sw-filer
         command: filer -master=sw-mt:9333
@@ -103,7 +97,7 @@ services:
 
     sw-s3:
         image: chrislusf/seaweedfs:latest
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__sw_s3
         hostname: pax-sw-s3
         command: s3 -filer=sw-fl:8888
@@ -117,7 +111,7 @@ services:
 
     nginx:
         image: ghcr.io/payamax/nginx-go:${PAX_TAG}
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__nginx
         restart: always
         ports:
@@ -127,15 +121,15 @@ services:
             - pax_api
             - pax_admin
             - pgui
-            - osui
 
     pgdb:
         image: ghcr.io/payamax/pgxdb-go:${PAX_TAG}
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__pg_db
         restart: always
         environment:
             - POSTGRES_PASSWORD_FILE=/run/secrets/pg_password
+            - POSTGRES_PASSWORD=
         secrets:
             - pg_password
             - pg_pax_owner_password
@@ -152,7 +146,7 @@ services:
 
     pgui:
         image: ghcr.io/payamax/pgxui-go:${PAX_TAG}
-        #       pull_policy:  never
+        pull_policy:  never
         container_name: pax__api__pg_ui
         restart: always
         secrets:
@@ -191,37 +185,7 @@ services:
             timeout: 10s
             retries: 5
             start_period: 60s
-    oseg:
-        image: ghcr.io/payamax/osxeg-go:${PAX_TAG}
-        #       pull_policy:  never
-        container_name: pax__api__os_eg
-        restart: always
-        secrets:
-            - opensearch_password
-        ports:
-            - "19114:8080"
-            - "19115:8081"
-        depends_on:
-            pgdb:
-                condition: service_healthy
-        healthcheck:
-            test: ["CMD", "curl", "-k", "https://localhost:9200"]
-            interval: 30s
-            timeout: 10s
-            retries: 12
-            start_period: 60s
-    osui:
-        image: ghcr.io/payamax/osxui-go:${PAX_TAG}
-        #       pull_policy:  never
-        container_name: pax__api__os_ui
-        restart: always
-        secrets:
-            - opensearch_password
-        ports:
-            - "19116:5601"
-        depends_on:
-            oseg:
-                condition: service_healthy
+
 volumes:
     sw_vl:
         name: pax__api__sw_vl
