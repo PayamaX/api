@@ -126,6 +126,7 @@ jobs:
       - name: Check
         env:
           PAX_TC_PULL_POLICY: always
+          PAX_TAG: main
         run: bash ./gradlew check
 
       - name: Build
