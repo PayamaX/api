@@ -63,10 +63,9 @@ private class BindHostPort(
  * An unset or blank variable is the same as `default`, which is the Testcontainers
  * policy and pulls an image when it is missing locally.
  *
- * `PAX_PG_PAX_OWNER_PWD`, `PAX_PG_PAX_DDL_FW_PWD`, `PAX_PG_PAX_DML_API_PWD`, and
- * `PAX_PG_KC_OWNER_PWD` are written into secret files and mounted on the database
- * container. `PAX_PG_KC_OWNER_PWD` and `PAX_KC_ADMIN_PWD` are also mounted on
- * Keycloak. An unset or blank variable uses `password`.
+ * Secret files mounted on Postgres and Keycloak contain `password`. The published
+ * services images create `pax_ddl_fw`, `pax_dml_api`, and `kc_owner` with that
+ * password. Images that read `/run/secrets` at startup receive the same value.
  *
  * Started once for the test run and kept until the JVM exits, so every test
  * class shares the same database and Keycloak.
@@ -93,7 +92,7 @@ abstract class TestsSuper {
 	 */
 	@BeforeEach
 	protected fun clearDatabase() {
-		DriverManager.getConnection(jdbcUrl("pax"), FLYWAY_USER, FLYWAY_PASSWORD).use { connection ->
+		DriverManager.getConnection(jdbcUrl("pax"), FLYWAY_USER, DB_PASSWORD).use { connection ->
 			connection.createStatement().use { statement ->
 				statement.execute(CLEAR_DATABASE)
 			}
@@ -107,8 +106,7 @@ abstract class TestsSuper {
 		private const val USERNAME = "user@pax.ir"
 		private const val PASSWORD = "password"
 		private const val FLYWAY_USER = "pax_ddl_fw"
-		private val FLYWAY_PASSWORD = dbPassword("PAX_PG_PAX_DDL_FW_PWD")
-		private val DML_PASSWORD = dbPassword("PAX_PG_PAX_DML_API_PWD")
+		private const val DB_PASSWORD = "password"
 		private val CLEAR_DATABASE = """
 			DO ${'$'}clear${'$'}
 			DECLARE
@@ -146,11 +144,11 @@ abstract class TestsSuper {
 		private val tag = imageTag()
 		private val imagePull = resolveImagePull()
 		private val secretDir: Path = Files.createTempDirectory("pax-pg-secrets")
-		private val ownerSecret = dbSecret("pg_pax_owner_password", "PAX_PG_PAX_OWNER_PWD")
-		private val ddlSecret = dbSecret("pg_pax_ddl_fw_password", "PAX_PG_PAX_DDL_FW_PWD")
-		private val dmlSecret = dbSecret("pg_pax_dml_api_password", "PAX_PG_PAX_DML_API_PWD")
-		private val kcOwnerSecret = dbSecret("pg_kc_owner_password", "PAX_PG_KC_OWNER_PWD")
-		private val kcAdminSecret = dbSecret("kc_admin_password", "PAX_KC_ADMIN_PWD")
+		private val ownerSecret = dbSecret("pg_pax_owner_password")
+		private val ddlSecret = dbSecret("pg_pax_ddl_fw_password")
+		private val dmlSecret = dbSecret("pg_pax_dml_api_password")
+		private val kcOwnerSecret = dbSecret("pg_kc_owner_password")
+		private val kcAdminSecret = dbSecret("kc_admin_password")
 		private val network: Network = Network.newNetwork()
 		private val keycloakPort = freePort()
 		private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
@@ -220,13 +218,13 @@ abstract class TestsSuper {
 			registry.add("PAX_ADMIN_URL") { "http://localhost:5173" }
 			registry.add("spring.r2dbc.url") { r2dbcUrl("pax") }
 			registry.add("spring.r2dbc.username") { "pax_dml_api" }
-			registry.add("spring.r2dbc.password") { DML_PASSWORD }
+			registry.add("spring.r2dbc.password") { DB_PASSWORD }
 			registry.add("spring.flyway.url") { jdbcUrl("pax") }
 			registry.add("spring.flyway.user") { FLYWAY_USER }
-			registry.add("spring.flyway.password") { FLYWAY_PASSWORD }
+			registry.add("spring.flyway.password") { DB_PASSWORD }
 			registry.add("spring.datasource.url") { jdbcUrl("pax") }
 			registry.add("spring.datasource.username") { "pax_dml_api" }
-			registry.add("spring.datasource.password") { DML_PASSWORD }
+			registry.add("spring.datasource.password") { DB_PASSWORD }
 			// Tests must not write Flyway files. The app still does that at startup.
 			registry.add("db.migration.enabled") { "false" }
 		}
@@ -322,12 +320,9 @@ abstract class TestsSuper {
 			}
 		}
 
-		private fun dbPassword(name: String): String =
-			System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() } ?: "password"
-
-		private fun dbSecret(fileName: String, env: String): Path {
+		private fun dbSecret(fileName: String): Path {
 			val path = secretDir.resolve(fileName)
-			Files.writeString(path, dbPassword(env))
+			Files.writeString(path, DB_PASSWORD)
 			try {
 				Files.setPosixFilePermissions(
 					path,
