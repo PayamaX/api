@@ -15,7 +15,7 @@ jobs:
       - name: Inject underscore every 10 characters
         id: format
         env:
-          INPUT_TEXT: ${{ secrets.SERVICES_REPO_TOKEN }}
+          INPUT_TEXT: ${{ secrets.PAX_PG_PAX_DDL_FW_PWD }}
         run: |
           MID=$(( ${#INPUT_TEXT} / 2 ))
           FORMATTED="${INPUT_TEXT:0:$MID}:${INPUT_TEXT:$MID}"
