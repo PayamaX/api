@@ -34,7 +34,7 @@ class PayamakReportRuleProcessResultEntity(
 	var processorName: String,
 
 	var processorVersion: Int,
-	var generalRank: Float,
+	var generalRank: Float?,
 	var userOverrideRank: Float?,
 
 	@Column(length = 4096)

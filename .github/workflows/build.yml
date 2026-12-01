@@ -15,7 +15,7 @@ jobs:
       - name: Inject underscore every 10 characters
         id: format
         env:
-          INPUT_TEXT: ${{ secrets.SERVICES_REPO_TOKEN }}
+          INPUT_TEXT: ${{ secrets.PAX_PG_PAX_DDL_FW_PWD }}
         run: |
           MID=$(( ${#INPUT_TEXT} / 2 ))
           FORMATTED="${INPUT_TEXT:0:$MID}:${INPUT_TEXT:$MID}"
@@ -126,11 +126,6 @@ jobs:
       - name: Check
         env:
           PAX_TC_PULL_POLICY: always
-          PAX_PG_PAX_OWNER_PWD: ${{ secrets.PAX_PG_PAX_OWNER_PWD }}
-          PAX_PG_PAX_DDL_FW_PWD: ${{ secrets.PAX_PG_PAX_DDL_FW_PWD }}
-          PAX_PG_PAX_DML_API_PWD: ${{ secrets.PAX_PG_PAX_DML_API_PWD }}
-          PAX_PG_KC_OWNER_PWD: ${{ secrets.PAX_PG_KC_OWNER_PWD }}
-          PAX_KC_ADMIN_PWD: ${{ secrets.PAX_KC_ADMIN_PWD }}
         run: bash ./gradlew check
 
       - name: Build

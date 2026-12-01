@@ -20,9 +20,9 @@ repositories {
     mavenLocal()
     ivy {
         name = "GitHubReleases"
-        url = uri("https://github.com/HankBenz/spring-schema-migration-generator/releases/download")
+        url = uri("https://github.com/HankBenz")
         patternLayout {
-            artifact("[revision]/[artifact]-[revision].[ext]")
+            artifact("[module]/releases/download/[revision]/[artifact]-[revision].[ext]")
         }
         metadataSources {
             artifact()
@@ -40,6 +40,7 @@ dependencies {
     implementation(libs.jakarta.persistence.api)
     implementation(libs.hibernate.core)
     implementation("hankbenz:spring-schema-migration-generator:init-261127")
+    implementation("hankbenz:spring-docker-secrets-resolver:init-261129")
     runtimeOnly(libs.r2dbc.postgresql)
     implementation(libs.spring.boot.starter.flyway)
     runtimeOnly(libs.flyway.database.postgresql)

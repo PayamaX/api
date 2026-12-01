@@ -8,7 +8,7 @@ data class PayamakReportRuleProcessResultProtectedPortable(
 	val reportId: Long?,
 	val processorName: String,
 	val processorVersion: Int,
-	val generalRank: Float,
+	val generalRank: Float?,
 	val userOverrideRank: Float?,
 	val processorProvidedComment: String?,
 	val position: Int,
