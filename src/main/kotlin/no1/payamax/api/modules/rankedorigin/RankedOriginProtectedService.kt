@@ -30,7 +30,11 @@ class RankedOriginProtectedService(
 	}
 
 	override suspend fun persist(input: RankedOriginProtectedInput): RankedOriginProtectedPortable {
-		return RankedOriginProtectedPortable.create(coreProvider.persist(RankedOriginCoreInput(input.globalId, input.origin, input.rank, input.ownerGlobalId, input.position, input.comment)))
+		return RankedOriginProtectedPortable.create(coreProvider.persist(coreInput(input)))
+	}
+
+	override suspend fun persist(input: RankedOriginBatchProtectedInput): List<RankedOriginProtectedPortable> {
+		return coreProvider.persist(input.items.map(::coreInput)).map { RankedOriginProtectedPortable.create(it) }
 	}
 
 	override suspend fun delete(globalId: UUID): RankedOriginProtectedPortable {
@@ -42,7 +46,7 @@ class RankedOriginProtectedService(
 		return RankedOriginProtectedPortable.create(item)
 	}
 
-	override suspend fun delete(globalIds: Array<UUID>) {
+	override suspend fun delete(globalIds: Collection<UUID>) {
 		val now = Instant.now()
 		val items = repository.findAllByGlobalIdIn(globalIds)
 		for (item in items) {
@@ -51,4 +55,12 @@ class RankedOriginProtectedService(
 		}
 		repository.saveAll(items).collect()
 	}
+
+	private fun coreInput(input: RankedOriginProtectedInput) = RankedOriginCoreInput(
+		input.origin,
+		input.rank,
+		input.ownerGlobalId,
+		input.position,
+		input.comment,
+	)
 }

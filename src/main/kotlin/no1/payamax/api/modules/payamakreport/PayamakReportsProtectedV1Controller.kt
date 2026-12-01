@@ -36,12 +36,17 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 
 	@Operation(operationId = "deleteProtectedPayamakReports")
 	@DeleteMapping
-	suspend fun delete(@Size(min = 1, max = 999) globalIds: Array<UUID>): Unit = payamakReportProtectedProvider.delete(globalIds)
+	suspend fun delete(@Size(min = 1, max = 999) globalIds: List<UUID>): Unit = payamakReportProtectedProvider.delete(globalIds)
 
 	@Operation(operationId = "putProtectedPayamakReport")
 	@PutMapping("/{globalId}")
 	suspend fun put(@PathVariable("globalId") globalId: UUID, @RequestBody @Valid input: PayamakReportPutProtectedInput): PayamakReportProtectedPortable =
 		payamakReportProtectedProvider.update(globalId, input)
+
+	@Operation(operationId = "putProtectedPayamakReports")
+	@PutMapping
+	suspend fun put(@RequestBody @Valid input: PayamakReportBatchPutProtectedInput): List<PayamakReportProtectedPortable> =
+		payamakReportProtectedProvider.update(input)
 
 	@Operation(operationId = "patchProtectedPayamakReportFlag")
 	@PatchMapping("/{globalId}/flag")

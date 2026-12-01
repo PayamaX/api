@@ -50,7 +50,6 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 			origin = origin,
 			rank = 0.25,
 			position = 6,
-			globalId = UUID.fromString(globalId),
 			ownerGlobalId = owner,
 		)
 
@@ -87,7 +86,6 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 			origin = origin,
 			rank = 0.75,
 			position = 7,
-			globalId = UUID.fromString(globalId),
 			ownerGlobalId = owner,
 		)
 
@@ -107,34 +105,6 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 			assertEquals(1L, countOrigins())
 			assertEquals(globalId, storedGlobalId(origin))
 			assertEquals(0.75, storedRank(origin))
-		}
-	}
-
-	@Test
-	@WithMockUser(roles = ["ADMIN"])
-	fun `post rejects a global id that does not match the stored origin`() {
-		// Arrange
-		val origin = "PayamaX"
-		val storedId = runBlocking {
-			insert(origin, position = 1, rank = 0.5, owner = null)
-			storedGlobalId(origin)
-		}
-		val body = originJson(origin = origin, rank = 0.75, position = 1, globalId = UUID.randomUUID())
-
-		// Act
-		val saved = submit(post(ORIGINS), body)
-
-		// Assert
-		saved
-			.andExpect(status().isBadRequest)
-			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-			.andExpect(jsonPath("$.status").value(400))
-			.andExpect(jsonPath("$.title").value("Bad Request"))
-			.andExpect(jsonPath("$.detail").value("Invalid value"))
-		runBlocking {
-			assertEquals(1L, countOrigins())
-			assertEquals(storedId, storedGlobalId(origin))
-			assertEquals(0.5, storedRank(origin))
 		}
 	}
 

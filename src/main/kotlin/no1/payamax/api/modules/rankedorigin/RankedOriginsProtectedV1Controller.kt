@@ -2,6 +2,7 @@ package no1.payamax.api.modules.rankedorigin
 
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
+import jakarta.validation.Valid
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.http.ResponseEntity
@@ -29,11 +30,15 @@ class RankedOriginsProtectedV1Controller(private val protectedProvider: RankedOr
 	@PostMapping
 	suspend fun post(@RequestBody input: RankedOriginProtectedInput): RankedOriginProtectedPortable = protectedProvider.persist(input)
 
+	@Operation(operationId = "postProtectedRankedOrigins")
+	@PostMapping("/batch")
+	suspend fun post(@RequestBody @Valid input: RankedOriginBatchProtectedInput): List<RankedOriginProtectedPortable> = protectedProvider.persist(input)
+
 	@Operation(operationId = "deleteProtectedRankedOrigin")
 	@DeleteMapping("/{globalId}")
 	suspend fun delete(@PathVariable("globalId") globalId: UUID): RankedOriginProtectedPortable = protectedProvider.delete(globalId)
 
 	@Operation(operationId = "deleteProtectedRankedOrigins")
 	@DeleteMapping
-	suspend fun delete(globalIds: Array<UUID>) = protectedProvider.delete(globalIds)
+	suspend fun delete(globalIds: Array<UUID>) = protectedProvider.delete(globalIds.toList())
 }

@@ -88,12 +88,12 @@ abstract class RankedOriginsProtectedV1TestBase : TestsSuper() {
 		origin: String,
 		rank: Double,
 		position: Int,
-		globalId: UUID? = null,
 		ownerGlobalId: UUID? = null,
+		comment: String? = null,
 	): String {
-		val globalIdJson = globalId?.let { "\"$it\"" } ?: "null"
 		val ownerJson = ownerGlobalId?.let { "\"$it\"" } ?: "null"
-		return """{"globalId":$globalIdJson,"origin":"$origin","rank":$rank,"ownerGlobalId":$ownerJson,"position":$position}"""
+		val commentJson = comment?.let { ",\"comment\":\"$it\"" } ?: ""
+		return """{"origin":"$origin","rank":$rank,"ownerGlobalId":$ownerJson,"position":$position$commentJson}"""
 	}
 
 	protected suspend fun insert(origin: String, position: Int, rank: Double, owner: UUID?) {

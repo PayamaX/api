@@ -8,8 +8,9 @@ interface PayamakReportProtectedContract {
 	suspend fun paged(pageable: Pageable, filter: PayamakReportProtectedFilter?): PagedModel<PayamakReportProtectedPortable>
 	suspend fun single(globalId: UUID): PayamakReportProtectedPortable
 	suspend fun delete(globalId: UUID): PayamakReportProtectedPortable
-	suspend fun delete(globalIds: Array<UUID>)
+	suspend fun delete(globalIds: List<UUID>)
 	suspend fun update(globalId: UUID, input: PayamakReportPutProtectedInput): PayamakReportProtectedPortable
+	suspend fun update(input: PayamakReportBatchPutProtectedInput): List<PayamakReportProtectedPortable>
 	suspend fun flag(globalId: UUID, flagged: Boolean): PayamakReportProtectedPortable
 	suspend fun postpone(globalId: UUID): PayamakReportProtectedPortable
 }

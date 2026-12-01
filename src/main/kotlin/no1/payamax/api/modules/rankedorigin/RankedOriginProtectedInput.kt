@@ -4,7 +4,6 @@ import org.hibernate.validator.constraints.Length
 import java.util.*
 
 data class RankedOriginProtectedInput(
-	val globalId: UUID?,
 	@Length(max = 32) val origin: String,
 	val rank: Float,
 	val ownerGlobalId: UUID?,

@@ -1,5 +1,6 @@
 package no1.payamax.api.modules.payamakreport
 
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactor.awaitSingle
 import no1.payamax.api.config.r2dbc.Sorts
@@ -50,13 +51,13 @@ class PayamakReportProtectedService(
 		return PayamakReportProtectedPortable.create(entity)
 	}
 
-	override suspend fun delete(globalIds: Array<UUID>) {
+	override suspend fun delete(globalIds: List<UUID>) {
 		if (globalIds.isEmpty()) {
 			throw InvalidValueException("GlobalIds is empty")
 		}
 		val entities = repo.findByGlobalIdIn(globalIds)
 		if (entities.isEmpty()) {
-			throw InvalidValueException("No entity found with ids ${globalIds.contentToString()}")
+			throw InvalidValueException("No entity found with ids ${globalIds.toTypedArray().contentToString()}")
 		}
 		val processorResults = ruleResultRepo.findAllByPayamakReportIdIn(entities.map { it.id!! })
 		if(processorResults.isNotEmpty()) {
@@ -74,6 +75,26 @@ class PayamakReportProtectedService(
 		entity.state = PayamakReportStates.REVIEWED
 		repo.save(entity)
 		return PayamakReportProtectedPortable.create(entity)
+	}
+
+	override suspend fun update(input: PayamakReportBatchPutProtectedInput): List<PayamakReportProtectedPortable> {
+		val ids = input.globalIds.distinct()
+		if (ids.isEmpty()) {
+			throw InvalidValueException("GlobalIds is empty")
+		}
+		val found = repo.findByGlobalIdIn(ids).associateBy { it.globalId }
+		val missing = ids.filter { it !in found }
+		if (missing.isNotEmpty()) {
+			throw InvalidValueException("No entity found with ids ${missing.toTypedArray().contentToString()}")
+		}
+		val entities = ids.map { found.getValue(it) }
+		for (entity in entities) {
+			entity.reviewerComment = input.reviewerComment
+			entity.decidedDiagnostics = input.decidedDiagnostics
+			entity.state = PayamakReportStates.REVIEWED
+		}
+		repo.saveAll(entities).collect()
+		return entities.map { PayamakReportProtectedPortable.create(it) }
 	}
 
 	override suspend fun flag(globalId: UUID, flagged: Boolean): PayamakReportProtectedPortable {

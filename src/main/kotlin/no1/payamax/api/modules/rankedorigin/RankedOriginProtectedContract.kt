@@ -8,6 +8,7 @@ interface RankedOriginProtectedContract {
 	suspend fun get(identifier: String): RankedOriginProtectedPortable?
 	suspend fun paged(pageable: Pageable): PagedModel<RankedOriginProtectedPortable>
 	suspend fun persist(input: RankedOriginProtectedInput): RankedOriginProtectedPortable
+	suspend fun persist(input: RankedOriginBatchProtectedInput): List<RankedOriginProtectedPortable>
 	suspend fun delete(globalId: UUID) : RankedOriginProtectedPortable
-	suspend fun delete(globalIds: Array<UUID>)
+	suspend fun delete(globalIds: Collection<UUID>)
 }
