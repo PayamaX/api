@@ -6,5 +6,6 @@ data class PayamakReportProtectedFilter(
 	val state: List<PayamakReportStates>?,
 	val globalId: UUID? = null,
 	val origin: String? = null,
-	val onlyFlagged: Boolean = false,
+	val flagged: Boolean? = null,
+	val equalDiagnostics: Boolean? = null,
 )

@@ -5,14 +5,15 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Index
-import jakarta.persistence.Id as JpaId
-import jakarta.persistence.Table as JpaTable
 import jakarta.persistence.UniqueConstraint
 import no1.payamax.api.config.r2dbc.Sequenced
 import org.hibernate.annotations.ColumnDefault
-import org.springframework.data.annotation.Id as SpgId
+import org.springframework.data.annotation.ReadOnlyProperty
 import org.springframework.data.relational.core.mapping.Table
 import java.util.UUID
+import jakarta.persistence.Id as JpaId
+import jakarta.persistence.Table as JpaTable
+import org.springframework.data.annotation.Id as SpgId
 
 @Entity
 @JpaTable(
@@ -52,4 +53,12 @@ class PayamakReportEntity(
 	@Enumerated(EnumType.STRING) var detectedDiagnostics: PayamakReportDiagnostics,
 	@Enumerated(EnumType.STRING) var expectedDiagnostics: PayamakReportDiagnostics?,
 	@Enumerated(EnumType.STRING) var decidedDiagnostics: PayamakReportDiagnostics?,
+
+	/**
+	 * PostgreSQL generated column:
+	 * `expected_diagnostics IS NOT DISTINCT FROM detected_diagnostics`
+	 */
+	@ReadOnlyProperty
+	@Column(insertable = false, updatable = false)
+	var isExpectedEqualsDetected: Boolean = false,
 ) : Sequenced

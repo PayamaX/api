@@ -1,7 +1,6 @@
 package no1.payamax.api.modules.payamakreport
 
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactor.awaitSingle
 import no1.payamax.api.config.r2dbc.Sorts
 import no1.payamax.api.config.r2dbc.toPage
@@ -16,7 +15,7 @@ import org.springframework.data.relational.core.query.Criteria
 import org.springframework.data.relational.core.query.Query
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Service
-import java.util.UUID
+import java.util.*
 
 @Service
 class PayamakReportProtectedService(
@@ -26,7 +25,7 @@ class PayamakReportProtectedService(
 	private val sorts: Sorts,
 ) : PayamakReportProtectedContract {
 	override suspend fun paged(
-		pageable: Pageable, filter: PayamakReportProtectedFilter?
+		pageable: Pageable, filter: PayamakReportProtectedFilter?,
 	): PagedModel<PayamakReportProtectedPortable> {
 		sorts.require(pageable, PayamakReportEntity::class.java)
 		val query = query(filter)
@@ -44,7 +43,7 @@ class PayamakReportProtectedService(
 	override suspend fun delete(globalId: UUID): PayamakReportProtectedPortable {
 		val entity = repo.findByGlobalId(globalId) ?: throw EntityNotFoundException(PayamakReportEntity::class.java, globalId)
 		val processorResults = ruleResultRepo.findAllByPayamakReportId(entity.id!!)
-		if(processorResults.isNotEmpty()) {
+		if (processorResults.isNotEmpty()) {
 			ruleResultRepo.deleteAll(processorResults)
 		}
 		repo.delete(entity)
@@ -60,14 +59,14 @@ class PayamakReportProtectedService(
 			throw InvalidValueException("No entity found with ids ${globalIds.toTypedArray().contentToString()}")
 		}
 		val processorResults = ruleResultRepo.findAllByPayamakReportIdIn(entities.map { it.id!! })
-		if(processorResults.isNotEmpty()) {
+		if (processorResults.isNotEmpty()) {
 			ruleResultRepo.deleteAll(processorResults)
 		}
 		repo.deleteAll(entities)
 	}
 
 	override suspend fun update(
-		globalId: UUID, input: PayamakReportPutProtectedInput
+		globalId: UUID, input: PayamakReportPutProtectedInput,
 	): PayamakReportProtectedPortable {
 		val entity = repo.findByGlobalId(globalId) ?: throw EntityNotFoundException(PayamakReportEntity::class.java, globalId)
 		entity.reviewerComment = input.reviewerComment
@@ -131,8 +130,11 @@ class PayamakReportProtectedService(
 			if (!filter.origin.isNullOrBlank()) {
 				add(Criteria.where("origin").`is`(filter.origin))
 			}
-			if (filter.onlyFlagged) {
-				add(Criteria.where("flagged").`is`(true))
+			if (filter.flagged != null) {
+				add(Criteria.where("flagged").`is`(filter.flagged))
+			}
+			if (filter.equalDiagnostics != null) {
+				add(Criteria.where("isExpectedEqualsDetected").`is`(filter.equalDiagnostics))
 			}
 		}
 		return Query.query(Criteria.from(criteria))
