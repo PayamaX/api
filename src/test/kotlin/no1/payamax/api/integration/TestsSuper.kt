@@ -76,6 +76,8 @@ private class BindHostPort(
 abstract class TestsSuper {
 	protected fun readerToken(): String = accessToken(REALM, TRUSTED_CLIENT, USERNAME, PASSWORD)
 
+	protected fun adminToken(): String = accessToken(REALM, ADMIN_CLIENT, ADMIN_USERNAME, PASSWORD)
+
 	protected fun untrustedToken(): String = accessToken(REALM, UNTRUSTED_CLIENT, USERNAME, PASSWORD)
 
 	protected val uuidPattern = "[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}"
@@ -105,8 +107,10 @@ abstract class TestsSuper {
 	companion object {
 		private const val REALM = "pax"
 		private const val TRUSTED_CLIENT = "SwaggerUI"
+		private const val ADMIN_CLIENT = "Admin"
 		private const val UNTRUSTED_CLIENT = "admin-cli"
 		private const val USERNAME = "user@pax.ir"
+		private const val ADMIN_USERNAME = "admin@pax.ir"
 		private const val PASSWORD = "password"
 		private const val FLYWAY_USER = "pax_ddl_fw"
 		private const val DB_PASSWORD = "password"

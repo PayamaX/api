@@ -4,7 +4,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithMockUser
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
+import java.net.URI
 import java.util.*
 
 class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
@@ -58,6 +60,28 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 			.andExpect(jsonPath("$.position").value(2))
 			.andExpect(jsonPath("$.ownerGlobalId").value(owner.toString()))
 			.andExpect(jsonPath("$.localId").isNumber())
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
+	fun `get by origin accepts an encoded slash`() {
+		// Arrange
+		val globalId = runBlocking {
+			insert("AA/JC", position = 1, rank = 0.5, owner = null)
+			storedGlobalId("AA/JC")
+		}
+
+		// Act
+		val response = exchange(get(URI.create("$ORIGINS/AA%2FJC")).accept(MediaType.APPLICATION_JSON))
+
+		// Assert
+		response
+			.andExpect(status().isOk)
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.globalId").value(globalId))
+			.andExpect(jsonPath("$.origin").value("AA/JC"))
+			.andExpect(jsonPath("$.rank").value(0.5))
+			.andExpect(jsonPath("$.position").value(1))
 	}
 
 	@Test
