@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -25,6 +26,11 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 	@GetMapping
 	suspend fun get(@ParameterObject pageable: Pageable, @ParameterObject filter: PayamakReportProtectedFilter? = null): PagedModel<PayamakReportProtectedPortable> =
 		payamakReportProtectedProvider.paged(pageable, filter)
+
+	@Operation(operationId = "getProtectedPayamakReportOrigins")
+	@GetMapping("/origins")
+	suspend fun getOrigins(@RequestParam(required = false) origin: String? = null): List<PayamakReportOriginProtectedPortable> =
+		payamakReportProtectedProvider.origins(origin)
 
 	@Operation(operationId = "getProtectedPayamakReport")
 	@GetMapping("/{globalId}")

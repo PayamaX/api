@@ -1,10 +1,19 @@
 package no1.payamax.api.modules.rankedorigin
 
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.reactor.awaitSingle
 import no1.payamax.api.config.r2dbc.Sorts
 import no1.payamax.api.config.r2dbc.toPage
 import no1.payamax.api.exceptions.EntityNotFoundException
+import no1.payamax.api.modules.payamakreport.PayamakReportEntity
+import no1.payamax.api.modules.payamakreport.PayamakReportProtectedFilter
+import no1.payamax.api.modules.payamakreport.PayamakReportProtectedPortable
 import org.springframework.data.domain.Pageable
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate
+import org.springframework.data.r2dbc.core.flow
+import org.springframework.data.r2dbc.core.select
+import org.springframework.data.relational.core.query.Criteria
+import org.springframework.data.relational.core.query.Query
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Service
 import java.time.Instant
@@ -14,6 +23,7 @@ import java.util.*
 class RankedOriginProtectedService(
 	private val coreProvider: RankedOriginCoreContract,
 	private val repository: RankedOriginRepository,
+	private val entityTemplate: R2dbcEntityTemplate,
 	private val sorts: Sorts,
 ) : RankedOriginProtectedContract {
 
@@ -23,9 +33,15 @@ class RankedOriginProtectedService(
 		return entity?.let { RankedOriginProtectedPortable.create(it) }
 	}
 
-	override suspend fun paged(pageable: Pageable): PagedModel<RankedOriginProtectedPortable> {
+	override suspend fun paged(filter: RankedOriginProtectedFilter, pageable: Pageable): PagedModel<RankedOriginProtectedPortable> {
 		sorts.require(pageable, RankedOriginEntity::class.java)
-		val page = repository.findByDeletedNull(pageable).toPage(pageable, repository.countByDeletedNull()).map { RankedOriginProtectedPortable.create(it) }
+		val query = query(filter)
+		val total = entityTemplate.count(query, RankedOriginEntity::class.java).awaitSingle()
+		val page = entityTemplate
+			.select<RankedOriginEntity>()
+			.matching(query.with(pageable))
+			.flow()
+			.toPage(pageable, total).map { RankedOriginProtectedPortable.create(it) }
 		return PagedModel(page)
 	}
 
@@ -63,4 +79,16 @@ class RankedOriginProtectedService(
 		input.position,
 		input.comment,
 	)
+
+	private fun query(filter: RankedOriginProtectedFilter?): Query {
+		if (filter == null) {
+			return Query.empty()
+		}
+		val criteria = buildList {
+			if (filter.origin?.isNotBlank() ?: false) {
+				add(Criteria.where("origin").`in`(filter.origin))
+			}
+		}
+		return Query.query(Criteria.from(criteria))
+	}
 }

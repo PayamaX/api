@@ -34,6 +34,11 @@ class PayamakReportProtectedService(
 		return PagedModel(page)
 	}
 
+	override suspend fun origins(origin: String?): List<PayamakReportOriginProtectedPortable> {
+		val rows = repo.findOriginSummaries(origin?.takeIf { it.isNotBlank() } ?: "")
+		return rows.map { PayamakReportOriginProtectedPortable.create(it) }
+	}
+
 	override suspend fun single(globalId: UUID): PayamakReportProtectedPortable {
 		val entity = repo.findByGlobalId(globalId) ?: throw EntityNotFoundException(PayamakReportEntity::class.java, globalId)
 

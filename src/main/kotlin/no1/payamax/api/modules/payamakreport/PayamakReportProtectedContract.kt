@@ -6,6 +6,7 @@ import java.util.UUID
 
 interface PayamakReportProtectedContract {
 	suspend fun paged(pageable: Pageable, filter: PayamakReportProtectedFilter?): PagedModel<PayamakReportProtectedPortable>
+	suspend fun origins(origin: String?): List<PayamakReportOriginProtectedPortable>
 	suspend fun single(globalId: UUID): PayamakReportProtectedPortable
 	suspend fun delete(globalId: UUID): PayamakReportProtectedPortable
 	suspend fun delete(globalIds: List<UUID>)

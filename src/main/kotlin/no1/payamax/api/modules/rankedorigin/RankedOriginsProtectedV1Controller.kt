@@ -8,7 +8,6 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.annotation.Secured
-import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.*
 import java.util.*
 
@@ -20,12 +19,12 @@ class RankedOriginsProtectedV1Controller(private val protectedProvider: RankedOr
 	@Operation(operationId = "getProtectedRankedOrigin")
 	@GetMapping("/{identifier}")
 	suspend fun get(
-		@Parameter(description = "global id or origin") @PathVariable("identifier") identifier: String
+		@Parameter(description = "global id or origin") @PathVariable("identifier") identifier: String,
 	): ResponseEntity<RankedOriginProtectedPortable> = protectedProvider.get(identifier)?.let { return@let ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
 
 	@Operation(operationId = "getProtectedRankedOrigins")
 	@GetMapping
-	suspend fun get(@ParameterObject pageable: Pageable): PagedModel<RankedOriginProtectedPortable> = protectedProvider.paged(pageable)
+	suspend fun get(@ParameterObject filter: RankedOriginProtectedFilter, @ParameterObject pageable: Pageable): PagedModel<RankedOriginProtectedPortable> = protectedProvider.paged(filter, pageable)
 
 	@Operation(operationId = "postProtectedRankedOrigin")
 	@PostMapping
