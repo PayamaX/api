@@ -204,7 +204,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		}
 
 		// Act
-		val page = getReports(differentDiagnostics = true)
+		val page = getReports(equalDiagnostics = false)
 
 		// Assert
 		page.expectOkPage(total = 2)
@@ -228,7 +228,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		}
 
 		// Act
-		val page = getReports(differentDiagnostics = false)
+		val page = getReports(equalDiagnostics = true)
 
 		// Assert
 		page.expectOkPage(total = 2)
@@ -249,7 +249,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		}
 
 		// Act
-		val page = getReports(origin = "Queue", differentDiagnostics = true)
+		val page = getReports(origin = "Queue", equalDiagnostics = false)
 
 		// Assert
 		page.expectOkPage(total = 1)
@@ -297,7 +297,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		globalId: UUID? = null,
 		origin: String? = null,
 		flagged: Boolean? = null,
-		differentDiagnostics: Boolean? = null,
+		equalDiagnostics: Boolean? = null,
 	): ResultActions {
 		var request = get(REPORTS)
 			.param("page", "0")
@@ -314,8 +314,8 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		if (flagged != null) {
 			request = request.param("flagged", flagged.toString())
 		}
-		if (differentDiagnostics != null) {
-			request = request.param("differentDiagnostics", differentDiagnostics.toString())
+		if (equalDiagnostics != null) {
+			request = request.param("equalDiagnostics", equalDiagnostics.toString())
 		}
 		return exchange(withToken(request, token))
 	}
