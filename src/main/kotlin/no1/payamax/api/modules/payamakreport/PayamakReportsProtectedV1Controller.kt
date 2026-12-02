@@ -29,8 +29,8 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 
 	@Operation(operationId = "getProtectedPayamakReportOrigins")
 	@GetMapping("/origins")
-	suspend fun getOrigins(@RequestParam(required = false) origin: String? = null): List<PayamakReportOriginProtectedPortable> =
-		payamakReportProtectedProvider.origins(origin)
+	suspend fun getOrigins(@RequestParam(required = false) origin: String? = null, @ParameterObject pageable: Pageable): PagedModel<PayamakReportOriginProtectedPortable> =
+		payamakReportProtectedProvider.origins(origin, pageable)
 
 	@Operation(operationId = "getProtectedPayamakReport")
 	@GetMapping("/{globalId}")

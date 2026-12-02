@@ -7,6 +7,7 @@ import no1.payamax.api.config.r2dbc.toPage
 import no1.payamax.api.exceptions.EntityNotFoundException
 import no1.payamax.api.exceptions.InvalidValueException
 import no1.payamax.api.modules.payamakreport.payamakreportruleprocessresult.PayamakReportRuleProcessResultRepository
+import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate
 import org.springframework.data.r2dbc.core.flow
@@ -34,9 +35,12 @@ class PayamakReportProtectedService(
 		return PagedModel(page)
 	}
 
-	override suspend fun origins(origin: String?): List<PayamakReportOriginProtectedPortable> {
-		val rows = repo.findOriginSummaries(origin?.takeIf { it.isNotBlank() } ?: "")
-		return rows.map { PayamakReportOriginProtectedPortable.create(it) }
+	override suspend fun origins(origin: String?, pageable: Pageable): PagedModel<PayamakReportOriginProtectedPortable> {
+		val sort = originSort(pageable)
+		val filter = origin?.takeIf { it.isNotBlank() } ?: ""
+		val total = repo.countOrigins(filter)
+		val rows = repo.findOrigins(filter, sort.first, sort.second, pageable.pageSize, pageable.offset)
+		return PagedModel(PageImpl(rows.map { PayamakReportOriginProtectedPortable.create(it) }, pageable, total))
 	}
 
 	override suspend fun single(globalId: UUID): PayamakReportProtectedPortable {
@@ -119,6 +123,21 @@ class PayamakReportProtectedService(
 		entity.state = PayamakReportStates.POSTPONED
 		repo.save(entity)
 		return PayamakReportProtectedPortable.create(entity)
+	}
+
+	private fun originSort(pageable: Pageable): Pair<String, String> {
+		if (pageable.sort.isUnsorted) {
+			return "" to "ASC"
+		}
+		val orders = pageable.sort.toList()
+		if (orders.size != 1) {
+			throw InvalidValueException("Only one sort property is supported.")
+		}
+		val order = orders.first()
+		if (order.property !in setOf("origin", "spamCount", "usefulCount", "importantCount")) {
+			throw InvalidValueException("Invalid sort property '${order.property}'.")
+		}
+		return order.property to if (order.isDescending) "DESC" else "ASC"
 	}
 
 	private fun query(filter: PayamakReportProtectedFilter?): Query {
