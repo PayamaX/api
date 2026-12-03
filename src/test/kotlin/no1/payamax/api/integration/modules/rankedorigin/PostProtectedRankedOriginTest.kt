@@ -20,7 +20,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
 		// Act
-		val saved = submit(post(ORIGINS), body)
+		val saved = submit(post(ORIGIN), body)
 
 		// Assert
 		val storedId = runBlocking { storedGlobalId("Alerts") }
@@ -54,7 +54,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		)
 
 		// Act
-		val saved = submit(post(ORIGINS), body)
+		val saved = submit(post(ORIGIN), body)
 
 		// Assert
 		saved
@@ -90,7 +90,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		)
 
 		// Act
-		val saved = submit(post(ORIGINS), body)
+		val saved = submit(post(ORIGIN), body)
 
 		// Assert
 		saved
@@ -116,8 +116,8 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val highest = originJson(origin = "Notices", rank = 1.0, position = 2)
 
 		// Act
-		val savedLowest = submit(post(ORIGINS), lowest)
-		val savedHighest = submit(post(ORIGINS), highest)
+		val savedLowest = submit(post(ORIGIN), lowest)
+		val savedHighest = submit(post(ORIGIN), highest)
 
 		// Assert
 		savedLowest
@@ -144,8 +144,8 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val above = originJson(origin = origin, rank = 1.01, position = 1)
 
 		// Act
-		val rejectedBelow = submit(post(ORIGINS), below)
-		val rejectedAbove = submit(post(ORIGINS), above)
+		val rejectedBelow = submit(post(ORIGIN), below)
+		val rejectedAbove = submit(post(ORIGIN), above)
 
 		// Assert
 		rejectedBelow
@@ -170,7 +170,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
 		// Act
-		val saved = submit(post(ORIGINS), body)
+		val saved = submit(post(ORIGIN), body)
 
 		// Assert
 		saved.expectForbidden()
@@ -183,7 +183,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
 		// Act
-		val saved = submit(post(ORIGINS), body)
+		val saved = submit(post(ORIGIN), body)
 
 		// Assert
 		saved.expectForbidden()
@@ -197,7 +197,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
 		// Act
-		val saved = submit(post(ORIGINS), body, token = token)
+		val saved = submit(post(ORIGIN), body, token = token)
 
 		// Assert
 		saved.andExpect(status().isUnauthorized)
@@ -210,7 +210,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
 		// Act
-		val saved = submit(post(ORIGINS), body, token = "not-a-jwt")
+		val saved = submit(post(ORIGIN), body, token = "not-a-jwt")
 
 		// Assert
 		saved.andExpect(status().isUnauthorized)

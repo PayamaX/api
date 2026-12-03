@@ -30,7 +30,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		)
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body)
+		val saved = submit(post(ORIGINS), body)
 
 		// Assert
 		saved
@@ -69,7 +69,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		)
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body)
+		val saved = submit(post(ORIGINS), body)
 
 		// Assert
 		saved
@@ -99,7 +99,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		)
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body)
+		val saved = submit(post(ORIGINS), body)
 
 		// Assert
 		saved
@@ -119,7 +119,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		val body = """{"items":[]}"""
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body)
+		val saved = submit(post(ORIGINS), body)
 
 		// Assert
 		saved
@@ -137,7 +137,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body)
+		val saved = submit(post(ORIGINS), body)
 
 		// Assert
 		saved.expectForbidden()
@@ -150,7 +150,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body)
+		val saved = submit(post(ORIGINS), body)
 
 		// Assert
 		saved.expectForbidden()
@@ -164,7 +164,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body, token = token)
+		val saved = submit(post(ORIGINS), body, token = token)
 
 		// Assert
 		saved.andExpect(status().isUnauthorized)
@@ -177,7 +177,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 
 		// Act
-		val saved = submit(post("$ORIGINS/batch"), body, token = "not-a-jwt")
+		val saved = submit(post(ORIGINS), body, token = "not-a-jwt")
 
 		// Assert
 		saved.andExpect(status().isUnauthorized)
