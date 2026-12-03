@@ -27,9 +27,13 @@ class RankedOriginProtectedService(
 	private val sorts: Sorts,
 ) : RankedOriginProtectedContract {
 
-	override suspend fun get(identifier: String): RankedOriginProtectedPortable? {
-		val globalId = runCatching { UUID.fromString(identifier) }.getOrNull()
-		val entity = if (globalId != null) repository.findOneByGlobalId(globalId) else repository.findOneByOrigin(identifier)
+	override suspend fun get(globalId: UUID): RankedOriginProtectedPortable? {
+		val entity = repository.findOneByGlobalId(globalId)
+		return entity?.let { RankedOriginProtectedPortable.create(it) }
+	}
+
+	override suspend fun get(origin: String): RankedOriginProtectedPortable? {
+		val entity = repository.findOneByOrigin(origin)
 		return entity?.let { RankedOriginProtectedPortable.create(it) }
 	}
 

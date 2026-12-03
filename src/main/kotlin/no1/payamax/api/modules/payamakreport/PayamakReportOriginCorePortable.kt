@@ -1,5 +1,6 @@
 package no1.payamax.api.modules.payamakreport
 
+import java.time.Instant
 import java.util.UUID
 
 class PayamakReportOriginCorePortable(
@@ -13,4 +14,5 @@ class PayamakReportOriginCorePortable(
 	val rankedOriginOwnerGlobalId: UUID?,
 	val rankedOriginPosition: Int?,
 	val rankedOriginComment: String?,
+	val rankedOriginDeleted: Instant?,
 )

@@ -24,8 +24,16 @@ abstract class RankedOriginsProtectedV1TestBase : TestsSuper() {
 	@field:Autowired
 	protected lateinit var databaseClient: DatabaseClient
 
-	protected fun getOrigin(identifier: String, token: String? = null): ResultActions {
-		var request = get("$ORIGINS/$identifier").accept(MediaType.APPLICATION_JSON)
+	protected fun getByGlobalId(globalId: UUID, token: String? = null): ResultActions {
+		var request = get("${ORIGIN}$globalId").accept(MediaType.APPLICATION_JSON)
+		if (token != null) {
+			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+		}
+		return exchange(request)
+	}
+
+	protected fun getByOrigin(origin: String, token: String? = null): ResultActions {
+		var request = get(ORIGIN).param("origin", origin).accept(MediaType.APPLICATION_JSON)
 		if (token != null) {
 			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer $token")
 		}
@@ -58,7 +66,7 @@ abstract class RankedOriginsProtectedV1TestBase : TestsSuper() {
 	}
 
 	protected fun deleteOrigin(globalId: UUID, token: String? = null): ResultActions {
-		var request = delete("$ORIGINS/$globalId").accept(MediaType.APPLICATION_JSON)
+		var request = delete("$ORIGIN/$globalId").accept(MediaType.APPLICATION_JSON)
 		if (token != null) {
 			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer $token")
 		}
@@ -150,6 +158,7 @@ abstract class RankedOriginsProtectedV1TestBase : TestsSuper() {
 	}
 
 	protected companion object {
-		const val ORIGINS = "/v1/protected/ranked-origins"
+		const val ORIGINS = "/v1/protected/ranked-origins/"
+		const val ORIGIN = "/v1/protected/ranked-origin/"
 	}
 }

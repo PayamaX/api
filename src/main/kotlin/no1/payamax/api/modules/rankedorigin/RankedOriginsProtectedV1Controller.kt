@@ -11,34 +11,42 @@ import org.springframework.security.access.annotation.Secured
 import org.springframework.web.bind.annotation.*
 import java.util.*
 
-@RequestMapping("/v1/protected/ranked-origins")
+const val rankedOriginsProtectedV1controllerPrefixSingular ="/v1/protected/ranked-origin"
+const val rankedOriginsProtectedV1controllerPrefixPlural ="/v1/protected/ranked-origins"
+
 @Secured(value = ["ROLE_ADMIN"])
 @RestController
 class RankedOriginsProtectedV1Controller(private val protectedProvider: RankedOriginProtectedContract) {
 
-	@Operation(operationId = "getProtectedRankedOrigin")
-	@GetMapping("/{identifier}")
+	@Operation(operationId = "getProtectedRankedOriginByGlobalId")
+	@GetMapping("$rankedOriginsProtectedV1controllerPrefixSingular/{globalId}")
 	suspend fun get(
-		@Parameter(description = "global id or origin") @PathVariable("identifier") identifier: String,
-	): ResponseEntity<RankedOriginProtectedPortable> = protectedProvider.get(identifier)?.let { return@let ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
+		@Parameter(description = "global id") @PathVariable("globalId") globalId: UUID,
+	): ResponseEntity<RankedOriginProtectedPortable> = protectedProvider.get(globalId)?.let { return@let ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
+
+	@Operation(operationId = "getProtectedRankedOriginByOrigin")
+	@GetMapping("$rankedOriginsProtectedV1controllerPrefixSingular/")
+	suspend fun get(
+		@Parameter(description = "origin") @RequestParam("origin") origin: String,
+	): ResponseEntity<RankedOriginProtectedPortable> = protectedProvider.get(origin)?.let { return@let ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
 
 	@Operation(operationId = "getProtectedRankedOrigins")
-	@GetMapping
+	@GetMapping("$rankedOriginsProtectedV1controllerPrefixPlural/")
 	suspend fun get(@ParameterObject filter: RankedOriginProtectedFilter, @ParameterObject pageable: Pageable): PagedModel<RankedOriginProtectedPortable> = protectedProvider.paged(filter, pageable)
 
 	@Operation(operationId = "postProtectedRankedOrigin")
-	@PostMapping
+	@PostMapping("$rankedOriginsProtectedV1controllerPrefixSingular/")
 	suspend fun post(@RequestBody input: RankedOriginProtectedInput): RankedOriginProtectedPortable = protectedProvider.persist(input)
 
 	@Operation(operationId = "postProtectedRankedOrigins")
-	@PostMapping("/batch")
+	@PostMapping("$rankedOriginsProtectedV1controllerPrefixPlural/")
 	suspend fun post(@RequestBody @Valid input: RankedOriginBatchProtectedInput): List<RankedOriginProtectedPortable> = protectedProvider.persist(input)
 
 	@Operation(operationId = "deleteProtectedRankedOrigin")
-	@DeleteMapping("/{globalId}")
+	@DeleteMapping("$rankedOriginsProtectedV1controllerPrefixSingular/{globalId}")
 	suspend fun delete(@PathVariable("globalId") globalId: UUID): RankedOriginProtectedPortable = protectedProvider.delete(globalId)
 
 	@Operation(operationId = "deleteProtectedRankedOrigins")
-	@DeleteMapping
+	@DeleteMapping("$rankedOriginsProtectedV1controllerPrefixPlural/")
 	suspend fun delete(globalIds: Array<UUID>) = protectedProvider.delete(globalIds.toList())
 }

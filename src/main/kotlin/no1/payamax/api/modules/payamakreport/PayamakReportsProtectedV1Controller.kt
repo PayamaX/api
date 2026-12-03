@@ -29,7 +29,7 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 
 	@Operation(operationId = "getProtectedPayamakReportOrigins")
 	@GetMapping("/origins")
-	suspend fun getOrigins(@RequestParam(required = false) origin: String? = null, @ParameterObject pageable: Pageable): PagedModel<PayamakReportOriginProtectedPortable> =
+	suspend fun origins(@RequestParam(required = false) origin: String? = null, @ParameterObject pageable: Pageable): PagedModel<PayamakReportOriginProtectedPortable> =
 		payamakReportProtectedProvider.origins(origin, pageable)
 
 	@Operation(operationId = "getProtectedPayamakReport")
@@ -42,7 +42,7 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 
 	@Operation(operationId = "deleteProtectedPayamakReports")
 	@DeleteMapping
-	suspend fun delete(@Size(min = 1, max = 999) globalIds: List<UUID>): Unit = payamakReportProtectedProvider.delete(globalIds)
+	suspend fun delete(@Size(min = 1, max = 999) globalIds: Array<UUID>): Unit = payamakReportProtectedProvider.delete(globalIds.toList())
 
 	@Operation(operationId = "putProtectedPayamakReport")
 	@PutMapping("/{globalId}")

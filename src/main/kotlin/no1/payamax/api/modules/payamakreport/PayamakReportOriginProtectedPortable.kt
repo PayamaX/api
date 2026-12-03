@@ -24,6 +24,7 @@ class PayamakReportOriginProtectedPortable(
 					row.rankedOriginOwnerGlobalId,
 					checkNotNull(row.rankedOriginPosition),
 					row.rankedOriginComment,
+					row.rankedOriginDeleted
 				)
 			},
 		)

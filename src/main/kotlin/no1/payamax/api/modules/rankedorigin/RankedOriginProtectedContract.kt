@@ -5,7 +5,8 @@ import org.springframework.data.web.PagedModel
 import java.util.*
 
 interface RankedOriginProtectedContract {
-	suspend fun get(identifier: String): RankedOriginProtectedPortable?
+	suspend fun get(globalId: UUID): RankedOriginProtectedPortable?
+	suspend fun get(origin: String): RankedOriginProtectedPortable?
 	suspend fun paged(filter: RankedOriginProtectedFilter, pageable: Pageable): PagedModel<RankedOriginProtectedPortable>
 	suspend fun persist(input: RankedOriginProtectedInput): RankedOriginProtectedPortable
 	suspend fun persist(input: RankedOriginBatchProtectedInput): List<RankedOriginProtectedPortable>
