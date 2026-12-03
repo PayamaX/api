@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -26,6 +27,11 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 	suspend fun get(@ParameterObject pageable: Pageable, @ParameterObject filter: PayamakReportProtectedFilter? = null): PagedModel<PayamakReportProtectedPortable> =
 		payamakReportProtectedProvider.paged(pageable, filter)
 
+	@Operation(operationId = "getProtectedPayamakReportOrigins")
+	@GetMapping("/origins")
+	suspend fun origins(@RequestParam(required = false) origin: String? = null, @ParameterObject pageable: Pageable): PagedModel<PayamakReportOriginProtectedPortable> =
+		payamakReportProtectedProvider.origins(origin, pageable)
+
 	@Operation(operationId = "getProtectedPayamakReport")
 	@GetMapping("/{globalId}")
 	suspend fun get(@PathVariable("globalId") globalId: UUID): PayamakReportProtectedPortable = payamakReportProtectedProvider.single(globalId)
@@ -36,12 +42,17 @@ class PayamakReportsProtectedV1Controller(private val payamakReportProtectedProv
 
 	@Operation(operationId = "deleteProtectedPayamakReports")
 	@DeleteMapping
-	suspend fun delete(@Size(min = 1, max = 999) globalIds: Array<UUID>): Unit = payamakReportProtectedProvider.delete(globalIds)
+	suspend fun delete(@Size(min = 1, max = 999) globalIds: Array<UUID>): Unit = payamakReportProtectedProvider.delete(globalIds.toList())
 
 	@Operation(operationId = "putProtectedPayamakReport")
 	@PutMapping("/{globalId}")
 	suspend fun put(@PathVariable("globalId") globalId: UUID, @RequestBody @Valid input: PayamakReportPutProtectedInput): PayamakReportProtectedPortable =
 		payamakReportProtectedProvider.update(globalId, input)
+
+	@Operation(operationId = "putProtectedPayamakReports")
+	@PutMapping
+	suspend fun put(@RequestBody @Valid input: PayamakReportBatchPutProtectedInput): List<PayamakReportProtectedPortable> =
+		payamakReportProtectedProvider.update(input)
 
 	@Operation(operationId = "patchProtectedPayamakReportFlag")
 	@PatchMapping("/{globalId}/flag")

@@ -155,7 +155,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		runBlocking { insertSamples() }
 
 		// Act
-		val page = getReports(onlyFlagged = true)
+		val page = getReports(flagged = true)
 
 		// Assert
 		page.expectOkPage(total = 2)
@@ -165,16 +165,17 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns all reports regardless their flagged state when onlyFlagged is false`() {
+	fun `get filters to unflagged reports`() {
 		// Arrange
-		val reports = runBlocking { insertSamples() }
+		runBlocking { insertSamples() }
 
 		// Act
-		val page = getReports(onlyFlagged = false)
+		val page = getReports(flagged = false)
 
 		// Assert
-		page.expectOkPage(total = reports.size)
-		reports.forEachIndexed { index, report -> page.expectReport(index, report) }
+		page.expectOkPage(total = 2)
+			.expectReport(0, origin = "Alerts", state = "PENDING", flagged = false)
+			.expectReport(1, origin = "Notices", state = "REVIEWED", flagged = false)
 	}
 
 	@Test
@@ -184,11 +185,77 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		runBlocking { insertSamples() }
 
 		// Act
-		val page = getReports(state = listOf("PENDING"), origin = "PayamaX", onlyFlagged = true)
+		val page = getReports(state = listOf("PENDING"), origin = "PayamaX", flagged = true)
 
 		// Assert
 		page.expectOkPage(total = 1)
 			.expectReport(0, origin = "PayamaX", state = "PENDING", flagged = true)
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
+	fun `get filters to reports whose expected and detected diagnostics differ`() {
+		// Arrange
+		runBlocking {
+			insert(origin = "Alerts", expectedDiagnostics = "Spam")
+			insert(origin = "Notices", expectedDiagnostics = "Useful")
+			insert(origin = "PayamaX", detectedDiagnostics = "Important", expectedDiagnostics = "Important")
+			insert(origin = "Queue", expectedDiagnostics = "Unknown")
+		}
+
+		// Act
+		val page = getReports(equalDiagnostics = false)
+
+		// Assert
+		page.expectOkPage(total = 2)
+			.andExpect(jsonPath("$.content[0].origin").value("Notices"))
+			.andExpect(jsonPath("$.content[0].detectedDiagnostics").value("Spam"))
+			.andExpect(jsonPath("$.content[0].expectedDiagnostics").value("Useful"))
+			.andExpect(jsonPath("$.content[1].origin").value("Queue"))
+			.andExpect(jsonPath("$.content[1].detectedDiagnostics").value("Spam"))
+			.andExpect(jsonPath("$.content[1].expectedDiagnostics").value("Unknown"))
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
+	fun `get filters to reports whose expected and detected diagnostics match`() {
+		// Arrange
+		runBlocking {
+			insert(origin = "Alerts", expectedDiagnostics = "Spam")
+			insert(origin = "Notices", expectedDiagnostics = "Useful")
+			insert(origin = "PayamaX", detectedDiagnostics = "Important", expectedDiagnostics = "Important")
+			insert(origin = "Queue")
+		}
+
+		// Act
+		val page = getReports(equalDiagnostics = true)
+
+		// Assert
+		page.expectOkPage(total = 2)
+			.andExpect(jsonPath("$.content[0].origin").value("Alerts"))
+			.andExpect(jsonPath("$.content[0].expectedDiagnostics").value("Spam"))
+			.andExpect(jsonPath("$.content[1].origin").value("PayamaX"))
+			.andExpect(jsonPath("$.content[1].expectedDiagnostics").value("Important"))
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
+	fun `get applies diagnostics difference together with origin`() {
+		// Arrange
+		runBlocking {
+			insert(origin = "Notices", expectedDiagnostics = "Useful")
+			insert(origin = "Queue", expectedDiagnostics = "Useful")
+			insert(origin = "Queue", expectedDiagnostics = "Spam")
+		}
+
+		// Act
+		val page = getReports(origin = "Queue", equalDiagnostics = false)
+
+		// Assert
+		page.expectOkPage(total = 1)
+			.andExpect(jsonPath("$.content[0].origin").value("Queue"))
+			.andExpect(jsonPath("$.content[0].detectedDiagnostics").value("Spam"))
+			.andExpect(jsonPath("$.content[0].expectedDiagnostics").value("Useful"))
 	}
 
 	@Test
@@ -229,7 +296,8 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		state: List<String>? = null,
 		globalId: UUID? = null,
 		origin: String? = null,
-		onlyFlagged: Boolean? = null,
+		flagged: Boolean? = null,
+		equalDiagnostics: Boolean? = null,
 	): ResultActions {
 		var request = get(REPORTS)
 			.param("page", "0")
@@ -243,8 +311,11 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 		if (origin != null) {
 			request = request.param("origin", origin)
 		}
-		if (onlyFlagged != null) {
-			request = request.param("onlyFlagged", onlyFlagged.toString())
+		if (flagged != null) {
+			request = request.param("flagged", flagged.toString())
+		}
+		if (equalDiagnostics != null) {
+			request = request.param("equalDiagnostics", equalDiagnostics.toString())
 		}
 		return exchange(withToken(request, token))
 	}

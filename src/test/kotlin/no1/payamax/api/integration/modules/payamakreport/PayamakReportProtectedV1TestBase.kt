@@ -79,14 +79,16 @@ abstract class PayamakReportProtectedV1TestBase : TestsSuper() {
 		flagged: Boolean = false,
 		reviewerComment: String? = null,
 		decidedDiagnostics: String? = null,
+		detectedDiagnostics: String = "Spam",
+		expectedDiagnostics: String? = null,
 	): UUID {
 		val globalId = UUID.randomUUID()
 		var spec = databaseClient.sql(
 			"""
 			INSERT INTO payamak_report (
-				global_id, origin, state, flagged, detected_diagnostics, body, reviewer_comment, decided_diagnostics
+				global_id, origin, state, flagged, detected_diagnostics, expected_diagnostics, body, reviewer_comment, decided_diagnostics
 			) VALUES (
-				:globalId, :origin, :state, :flagged, :detected, :body, :reviewerComment, :decidedDiagnostics
+				:globalId, :origin, :state, :flagged, :detected, :expected, :body, :reviewerComment, :decidedDiagnostics
 			)
 			""".trimIndent(),
 		)
@@ -94,8 +96,9 @@ abstract class PayamakReportProtectedV1TestBase : TestsSuper() {
 			.bind("origin", origin)
 			.bind("state", state)
 			.bind("flagged", flagged)
-			.bind("detected", "Spam")
+			.bind("detected", detectedDiagnostics)
 			.bind("body", "hello from $origin")
+		spec = if (expectedDiagnostics == null) spec.bindNull("expected", String::class.java) else spec.bind("expected", expectedDiagnostics)
 		spec = if (reviewerComment == null) spec.bindNull("reviewerComment", String::class.java) else spec.bind("reviewerComment", reviewerComment)
 		spec = if (decidedDiagnostics == null) spec.bindNull("decidedDiagnostics", String::class.java) else spec.bind("decidedDiagnostics", decidedDiagnostics)
 		spec.fetch().rowsUpdated().awaitSingle()

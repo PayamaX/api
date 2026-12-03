@@ -39,7 +39,7 @@ dependencies {
     implementation(libs.spring.boot.starter.data.r2dbc)
     implementation(libs.jakarta.persistence.api)
     implementation(libs.hibernate.core)
-    implementation("hankbenz:spring-schema-migration-generator:init-261127")
+    implementation("hankbenz:spring-schema-migration-generator:init-261202")
     implementation("hankbenz:spring-docker-secrets-resolver:init-261129")
     runtimeOnly(libs.r2dbc.postgresql)
     implementation(libs.spring.boot.starter.flyway)

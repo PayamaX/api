@@ -49,6 +49,9 @@ services:
 
     pax_admin:
         image: ghcr.io/payamax/admin-go:${PAX_TAG}
+        environment:
+            - PAX_AUTH_REALM_URL=http://localhost:19113/realms/pax
+            - PAX_API_URL=http://localhost:19100
         hostname: pax-admin
         container_name: pax__api__admin
         restart: always

@@ -4,10 +4,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithMockUser
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
-import java.util.*
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.util.UUID
 
-class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
+class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
 	fun `get by global id returns that origin`() {
@@ -20,7 +22,7 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		}
 
 		// Act
-		val response = getOrigin(globalId.toString())
+		val response = getByGlobalId(globalId)
 
 		// Assert
 		response
@@ -36,38 +38,12 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get by origin returns that origin`() {
-		// Arrange
-		val owner = UUID.randomUUID()
-		val globalId = runBlocking {
-			insert("PayamaX", position = 1, rank = 0.25, owner = null)
-			insert("09121234567", position = 2, rank = 0.75, owner = owner)
-			storedGlobalId("09121234567")
-		}
-
-		// Act
-		val response = getOrigin("09121234567")
-
-		// Assert
-		response
-			.andExpect(status().isOk)
-			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-			.andExpect(jsonPath("$.globalId").value(globalId))
-			.andExpect(jsonPath("$.origin").value("09121234567"))
-			.andExpect(jsonPath("$.rank").value(0.75))
-			.andExpect(jsonPath("$.position").value(2))
-			.andExpect(jsonPath("$.ownerGlobalId").value(owner.toString()))
-			.andExpect(jsonPath("$.localId").isNumber())
-	}
-
-	@Test
-	@WithMockUser(roles = ["ADMIN"])
 	fun `get by global id returns bad request when the origin is missing`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
 		// Act
-		val response = getOrigin(missing.toString())
+		val response = getByGlobalId(missing)
 
 		// Assert
 		response
@@ -82,7 +58,7 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val globalId = UUID.randomUUID()
 
 		// Act
-		val response = getOrigin(globalId.toString())
+		val response = getByGlobalId(globalId)
 
 		// Assert
 		response.expectForbidden()
@@ -94,7 +70,7 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val globalId = UUID.randomUUID()
 
 		// Act
-		val response = getOrigin(globalId.toString())
+		val response = getByGlobalId(globalId)
 
 		// Assert
 		response.expectForbidden()
@@ -107,7 +83,7 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val globalId = UUID.randomUUID()
 
 		// Act
-		val response = getOrigin(globalId.toString(), token = token)
+		val response = getByGlobalId(globalId, token = token)
 
 		// Assert
 		response.andExpect(status().isUnauthorized)
@@ -119,7 +95,7 @@ class GetProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 		val globalId = UUID.randomUUID()
 
 		// Act
-		val response = getOrigin(globalId.toString(), token = "not-a-jwt")
+		val response = getByGlobalId(globalId, token = "not-a-jwt")
 
 		// Assert
 		response.andExpect(status().isUnauthorized)

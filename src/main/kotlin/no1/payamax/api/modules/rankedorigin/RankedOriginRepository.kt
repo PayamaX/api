@@ -12,6 +12,7 @@ interface RankedOriginRepository : CoroutineCrudRepository<RankedOriginEntity, L
 	suspend fun findByDeletedNull(pageable: Pageable): Flow<RankedOriginEntity>
 	suspend fun countByDeletedNull(): Long
 	suspend fun findOneByOrigin(origin: String): RankedOriginEntity?
+	suspend fun findAllByOriginIn(origins: Collection<String>): List<RankedOriginEntity>
 	suspend fun findOneByGlobalId(globalId: UUID): RankedOriginEntity?
-	suspend fun findAllByGlobalIdIn(globalIds: Array<UUID>): List<RankedOriginEntity>
+	suspend fun findAllByGlobalIdIn(globalIds: Collection<UUID>): List<RankedOriginEntity>
 }
