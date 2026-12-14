@@ -15,7 +15,7 @@ services:
         container_name: pax__api__api
         restart: always
         ports:
-            - "19100:8080"
+            - "18300:8080"
         healthcheck:
             test:
                 [
@@ -50,8 +50,8 @@ services:
     pax_admin:
         image: ghcr.io/payamax/admin-go:${PAX_TAG}
         environment:
-            - PAX_AUTH_REALM_URL=http://localhost:19113/realms/pax
-            - PAX_API_URL=http://localhost:19100
+            - PAX_AUTH_REALM_URL=http://localhost:18313/realms/pax
+            - PAX_API_URL=http://localhost:18300
         hostname: pax-admin
         container_name: pax__api__admin
         restart: always
@@ -59,7 +59,7 @@ services:
             pax_api:
                 condition: service_healthy
         ports:
-            - "19101:80"
+            - "18301:80"
         healthcheck:
             test:
                 [
@@ -73,14 +73,14 @@ services:
 
     sw-mt:
         image: chrislusf/seaweedfs:latest
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__sw_master
         hostname: pax-sw-master
         command: master
 
     sw-vl:
         image: chrislusf/seaweedfs:latest
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__sw_volume
         hostname: pax-sw-volume
         command: volume -mserver=sw-mt:9333 -dir=/data
@@ -91,7 +91,7 @@ services:
 
     sw-fl:
         image: chrislusf/seaweedfs:latest
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__sw_filer
         hostname: pax-sw-filer
         command: filer -master=sw-mt:9333
@@ -100,7 +100,7 @@ services:
 
     sw-s3:
         image: chrislusf/seaweedfs:latest
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__sw_s3
         hostname: pax-sw-s3
         command: s3 -filer=sw-fl:8888
@@ -114,7 +114,7 @@ services:
 
     nginx:
         image: ghcr.io/payamax/nginx-go:${PAX_TAG}
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__nginx
         restart: always
         ports:
@@ -127,7 +127,7 @@ services:
 
     pgdb:
         image: ghcr.io/payamax/pgxdb-go:${PAX_TAG}
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__pg_db
         restart: always
         environment:
@@ -140,7 +140,7 @@ services:
             - pg_pax_dml_api_password
             - pg_kc_owner_password
         ports:
-            - "19111:5432"
+            - "18311:5432"
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U pg -d pax"]
             interval: 5s
@@ -149,7 +149,7 @@ services:
 
     pgui:
         image: ghcr.io/payamax/pgxui-go:${PAX_TAG}
-        pull_policy:  never
+        pull_policy: always
         container_name: pax__api__pg_ui
         restart: always
         secrets:
@@ -160,7 +160,7 @@ services:
             - pg_pax_dml_api_password
             - pg_kc_owner_password
         ports:
-            - "19112:80"
+            - "18312:80"
         depends_on:
             pgdb:
                 condition: service_healthy
@@ -174,7 +174,7 @@ services:
             - pg_kc_owner_password
             - kc_admin_password
         ports:
-            - "19113:8080"
+            - "18313:8080"
         depends_on:
             pgdb:
                 condition: service_healthy
