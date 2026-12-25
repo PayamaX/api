@@ -54,9 +54,9 @@ private class BindHostPort(
 
 /**
  * Postgres and Keycloak from the services images (`ghcr.io/payamax/pgxdb-go` and
- * `ghcr.io/payamax/kcxkc-go`). On the `main` branch the tag is always `main`.
- * Otherwise it is `PAX_TAG` from the environment, then from the nearest `.env`
- * in the current directory or its ancestors, and finally the current git branch.
+ * `ghcr.io/payamax/kcxkc-go`). The tag is the current git branch.
+ * `PAX_TAG` from the environment is used only when the branch cannot be determined,
+ * such as the detached checkout in Actions. The workspace tag scripts follow the same rule.
  *
  * Postgres only creates roles and databases. The application's own Flyway applies the
  * `pax` migrations from `db/migration` when the Spring context starts.
@@ -108,8 +108,8 @@ abstract class TestsSuper {
 		private const val TRUSTED_CLIENT = "SwaggerUI"
 		private const val ADMIN_CLIENT = "AMN"
 		private const val UNTRUSTED_CLIENT = "admin-cli"
-		private const val USERNAME = "user@pax.ir"
-		private const val ADMIN_USERNAME = "admin@pax.ir"
+		private const val USERNAME = "appuser@behzadian.com"
+		private const val ADMIN_USERNAME = "appadmin@behzadian.com"
 		private const val PASSWORD = "password"
 		private const val FLYWAY_USER = "pax_ddl_fw"
 		private const val DB_PASSWORD = "password"
@@ -145,8 +145,6 @@ abstract class TestsSuper {
 			END
 			${'$'}clear${'$'};
 		""".trimIndent()
-		private val DOTENV_PAX_TAG = Regex("""(?:export\s+)?PAX_TAG\s*=\s*(.*)""")
-
 		private val tag = imageTag()
 		private val imagePull = resolveImagePull()
 		private val secretDir: Path = Files.createTempDirectory("pax-pg-secrets")
@@ -357,33 +355,10 @@ abstract class TestsSuper {
 			return path
 		}
 
-		private fun imageTag(): String {
-			val branch = gitBranch()
-			if (branch == "main") return "main"
-
-			dotEnvTag()?.let { return it }
-			System.getenv("PAX_TAG")?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
-			return branch.takeIf { it.isNotBlank() }
+		private fun imageTag(): String =
+			gitBranch().takeIf { it.isNotBlank() }
+				?: System.getenv("PAX_TAG")?.trim()?.takeIf { it.isNotBlank() }
 				?: throw IllegalStateException("PAX_TAG is not set and the current git branch could not be determined.")
-		}
-
-		private fun dotEnvTag(): String? = generateSequence(Path.of("").toAbsolutePath().normalize()) { it.parent }
-			.map { it.resolve(".env") }.firstNotNullOfOrNull(::dotEnvTagFrom)
-
-		private fun dotEnvTagFrom(path: Path): String? = runCatching {
-			if (!Files.isRegularFile(path)) return@runCatching null
-
-			Files.newBufferedReader(path).useLines { lines ->
-				lines.firstNotNullOfOrNull { line ->
-					val match = DOTENV_PAX_TAG.matchEntire(line.trim()) ?: return@firstNotNullOfOrNull null
-					match.groupValues[1]
-						.trim()
-						.removeSurrounding("\"")
-						.removeSurrounding("'")
-						.takeIf { it.isNotBlank() }
-				}
-			}
-		}.getOrNull()
 
 		private fun gitBranch(): String = runCatching {
 			val process = ProcessBuilder("git", "branch", "--show-current")
