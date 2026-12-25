@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.RequestBuilder
 import org.springframework.test.web.servlet.ResultActions
@@ -71,7 +72,10 @@ private class BindHostPort(
  *
  * Started once for the test run and kept until the JVM exits, so every test
  * class shares the same database and Keycloak.
+ *
+ * The client version check is off here. A test class that needs it sets the property to true.
  */
+@TestPropertySource(properties = ["client.check-for-version=false"])
 abstract class TestsSuper {
 	protected fun readerToken(): String = accessToken(REALM, TRUSTED_CLIENT, USERNAME, PASSWORD)
 

@@ -15,13 +15,13 @@ services:
         container_name: pax__api__api
         restart: always
         ports:
-            - "18300:8080"
+            - "18390:8080"
         healthcheck:
             test:
-                [
-                    "CMD-SHELL",
-                    "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n\" >&3 && head -n 1 <&3'",
-                ]
+              [
+                  "CMD-SHELL",
+                  "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n\" >&3 && head -n 1 <&3'",
+              ]
             interval: 30s
             timeout: 10s
             retries: 5
@@ -29,7 +29,7 @@ services:
         depends_on:
             pgdb:
                 condition: service_healthy
-            kc:
+            kckc:
                 condition: service_healthy
         environment:
             - StorageConfig__AccessKey=FILE_S3_KEY
@@ -47,100 +47,61 @@ services:
             - ./assets/tls/client.pem:/usr/share/opensearch/config/client.pem
             - ./assets/tls/client-key.pem:/usr/share/opensearch/config/client-key.pem
 
-    pax_admin:
-        image: ghcr.io/payamax/admin-go:${PAX_TAG}
-        environment:
-            - PAX_AUTH_REALM_URL=http://localhost:18313/realms/pax
-            - PAX_API_URL=http://localhost:18300
-        hostname: pax-admin
-        container_name: pax__api__admin
+    # Built from this repository. Published directly: the nginx image has no AMN server yet.
+    pax_amn:
+        image: ghcr.io/payamax/amn-local:${PAX_TAG}
+        hostname: pax-amn
+        container_name: pax__api__amn
         restart: always
+        environment:
+            PAX_AUTH_REALM_URL: http://localhost:18413/realms/pax
+            PAX_API_URL: http://localhost:18400
+        env_file:
+            - ../+env
+        ports:
+            - "18392:80"
         depends_on:
             pax_api:
                 condition: service_healthy
-        ports:
-            - "18301:80"
-        healthcheck:
-            test:
-                [
-                    "CMD-SHELL",
-                    "wget -q -O /dev/null http://localhost/ || exit 1",
-                ]
-            interval: 30s
-            timeout: 10s
-            retries: 3
-            start_period: 10s
-
-    sw-mt:
-        image: chrislusf/seaweedfs:latest
-        pull_policy: always
-        container_name: pax__api__sw_master
-        hostname: pax-sw-master
-        command: master
-
-    sw-vl:
-        image: chrislusf/seaweedfs:latest
-        pull_policy: always
-        container_name: pax__api__sw_volume
-        hostname: pax-sw-volume
-        command: volume -mserver=sw-mt:9333 -dir=/data
-        depends_on:
-            - sw-mt
-        volumes:
-            - sw_vl:/data
-
-    sw-fl:
-        image: chrislusf/seaweedfs:latest
-        pull_policy: always
-        container_name: pax__api__sw_filer
-        hostname: pax-sw-filer
-        command: filer -master=sw-mt:9333
-        depends_on:
-            - sw-mt
-
-    sw-s3:
-        image: chrislusf/seaweedfs:latest
-        pull_policy: always
-        container_name: pax__api__sw_s3
-        hostname: pax-sw-s3
-        command: s3 -filer=sw-fl:8888
-        environment:
-            - AWS_ACCESS_KEY_ID=FILE_S3_KEY
-            - AWS_SECRET_ACCESS_KEY=SECRET33
-        expose:
-            - "8333"
-        depends_on:
-            - sw-fl
 
     nginx:
         image: ghcr.io/payamax/nginx-go:${PAX_TAG}
-        pull_policy: always
         container_name: pax__api__nginx
+        hostname: pax-nginx
         restart: always
+        secrets:
+            - source: cloudflare_api_token
+              target: /etc/cloudflare.token
+        volumes:
+            - pax__api__ltse__keys__vl:/etc/letsencrypt
+            - pax__api__ltse__libs__vl:/var/lib/letsencrypt
         ports:
-            - "19000:80"
+            - "18300:8000"
+            - "18302:8002"
+            - "18310:8010"
+            - "18311:8011"
+            - "18312:8012"
+            - "18313:8013"
         depends_on:
-            - sw-s3
+            - kckc
             - pax_api
-            - pax_admin
-            - pgui
 
     pgdb:
         image: ghcr.io/payamax/pgxdb-go:${PAX_TAG}
-        pull_policy: always
-        container_name: pax__api__pg_db
-        restart: always
         environment:
-            - POSTGRES_PASSWORD_FILE=/run/secrets/pg_password
-            - POSTGRES_PASSWORD=
+            POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
         secrets:
             - pg_password
             - pg_pax_owner_password
             - pg_pax_ddl_fw_password
             - pg_pax_dml_api_password
             - pg_kc_owner_password
+        container_name: pax__api__pg_eg
+        restart: always
         ports:
-            - "18311:5432"
+            -   "18481:5432"
+        volumes:
+            - pax__api__pg__vl:/var/lib/postgresql
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U pg -d pax"]
             interval: 5s
@@ -149,9 +110,6 @@ services:
 
     pgui:
         image: ghcr.io/payamax/pgxui-go:${PAX_TAG}
-        pull_policy: always
-        container_name: pax__api__pg_ui
-        restart: always
         secrets:
             - pgadmin_password
             - pg_password
@@ -159,39 +117,49 @@ services:
             - pg_pax_ddl_fw_password
             - pg_pax_dml_api_password
             - pg_kc_owner_password
+        container_name: pax__api__pg_mg
+        restart: always
         ports:
-            - "18312:80"
+            - "18397:80"
         depends_on:
             pgdb:
                 condition: service_healthy
 
-    kc:
+    kckc:
         image: ghcr.io/payamax/kcxkc-go:${PAX_TAG}
-        #        pull_policy:  always
-        container_name: pax__api__kc_eg
-        restart: always
         secrets:
             - pg_kc_owner_password
             - kc_admin_password
+        container_name: pax__api__kc_eg
+        hostname: kc
+        restart: always
         ports:
-            - "18313:8080"
+            - "18383:8080"
         depends_on:
             pgdb:
                 condition: service_healthy
         healthcheck:
+            # Passes only when Keycloak itself reports ready (HTTP 200).
             test:
-                [
-                    "CMD-SHELL",
-                    "exec 3<>/dev/tcp/127.0.0.1/8080;echo -e 'GET /health/ready HTTP/1.1\r\nhost: http://localhost\r\nConnection: close\r\n\r\n' >&3;if [ $? -eq 0 ]; then echo 'Healthcheck Successful';exit 0;else echo 'Healthcheck Failed';exit 1;fi;",
-                ]
-            interval: 30s
-            timeout: 10s
+                - CMD
+                - bash
+                - -c
+                - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && read -r _ status _ <&3 && [ "$$status" = 200 ]
+            interval: 10s
+            timeout: 5s
             retries: 5
             start_period: 60s
 
 volumes:
-    sw_vl:
-        name: pax__api__sw_vl
+    pax__api__pg__vl:
+        name: pax__api__pg__vl
+    pax__api__sw__vl:
+        name: pax__api__sw__vl
+    pax__api__ltse__keys__vl:
+        name: pax__api__ltse__keys__vl
+    pax__api__ltse__libs__vl:
+        name: pax__api__ltse__libs__vl
+
 secrets:
     pg_password:
         file: ./.secrets/pg_password
@@ -207,5 +175,5 @@ secrets:
         file: ./.secrets/pgadmin_password
     kc_admin_password:
         file: ./.secrets/kc_admin_password
-    opensearch_password:
-        file: ./.secrets/opensearch_password
+    cloudflare_api_token:
+        file: ./.secrets/cloudflare_api_token
