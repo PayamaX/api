@@ -9,16 +9,16 @@ class KeycloakRolesTest {
 	fun `uses roles from the login client when that client is an accepted audience`() {
 		// Arrange
 		val claims = mapOf(
-			"azp" to "Admin",
+			"azp" to "AMN",
 			"realm_access" to mapOf("roles" to listOf("default-roles-pax")),
 			"resource_access" to mapOf(
-				"Admin" to mapOf("roles" to listOf("ADMIN")),
+				"AMN" to mapOf("roles" to listOf("ADMIN")),
 				"SwaggerUI" to mapOf("roles" to listOf("Developer")),
 			),
 		)
 
 		// Act
-		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("Admin", "SwaggerUI", "Android"))
+		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("AMN", "SwaggerUI", "Android"))
 
 		// Assert
 		assertEquals(setOf("default-roles-pax", "ADMIN"), roles)
@@ -36,7 +36,7 @@ class KeycloakRolesTest {
 		)
 
 		// Act
-		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("Admin", "SwaggerUI", "Android"))
+		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("AMN", "SwaggerUI", "Android"))
 
 		// Assert
 		assertEquals(setOf("Developer"), roles)

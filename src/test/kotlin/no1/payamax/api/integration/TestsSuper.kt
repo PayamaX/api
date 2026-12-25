@@ -107,7 +107,7 @@ abstract class TestsSuper {
 	companion object {
 		private const val REALM = "pax"
 		private const val TRUSTED_CLIENT = "SwaggerUI"
-		private const val ADMIN_CLIENT = "Admin"
+		private const val ADMIN_CLIENT = "AMN"
 		private const val UNTRUSTED_CLIENT = "admin-cli"
 		private const val USERNAME = "user@pax.ir"
 		private const val ADMIN_USERNAME = "admin@pax.ir"
