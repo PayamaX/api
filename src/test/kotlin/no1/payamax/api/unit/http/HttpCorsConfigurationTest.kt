@@ -42,7 +42,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `the admin origin is taken from PAX_ADMIN_URL`() {
+	fun `the admin origin is taken from PAX_AMN_URL`() {
 		// Arrange
 		val resource = checkNotNull(javaClass.classLoader.getResource("application.properties"))
 
@@ -50,7 +50,7 @@ class HttpCorsConfigurationTest {
 		val properties = resource.readText()
 
 		// Assert
-		assertTrue(properties.contains($$"cors.allowed-origins[0]=${PAX_ADMIN_URL}"))
+		assertTrue(properties.contains($$"cors.allowed-origins[0]=${PAX_AMN_URL}"))
 		assertTrue(properties.contains("cors.allowed-headers[0]=*"))
 		assertTrue(properties.contains("cors.max-age=3600s"))
 		assertTrue(properties.contains("cors.allow-credentials=false"))
@@ -59,7 +59,7 @@ class HttpCorsConfigurationTest {
 	@Test
 	fun `an unresolved admin url fails startup`() {
 		// Arrange
-		val runner = contextRunner.withPropertyValues(*configuredProperties(origin = $$"${PAX_ADMIN_URL_MISSING}"))
+		val runner = contextRunner.withPropertyValues(*configuredProperties(origin = $$"${PAX_AMN_URL_MISSING}"))
 		var failure: Throwable? = null
 
 		// Act

@@ -9,7 +9,7 @@ import java.time.Duration
 class CorsProperties {
 	/**
 	 * Browser origins that may call this API. Each value is a scheme and host,
-	 * for example the value of `PAX_ADMIN_URL`. At least one origin is required.
+	 * for example the value of `PAX_AMN_URL`. At least one origin is required.
 	 * Same-origin callers are unaffected.
 	 */
 	var allowedOrigins: List<String> = emptyList()
