@@ -37,7 +37,7 @@ services:
             - SPRING_FLYWAY_URL=jdbc:postgresql://pgdb:5432/pax
             - SPRING_FLYWAY_USER=pax_ddl_fw
             - SPRING_DATASOURCE_URL=jdbc:postgresql://pgdb:5432/pax
-            - PAX_ADMIN_URL=${PAX_ADMIN_URL}
+            - PAX_AMN_URL=${PAX_AMN_URL}
         volumes:
             # File names are Spring property names. A directory mount stays a real
             # file. Compose file secrets on Docker Desktop come through as directories
