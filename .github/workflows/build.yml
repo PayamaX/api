@@ -12,42 +12,42 @@ jobs:
       packages: write
 
     steps:
-#      - name: Inject underscore every 10 characters
-#        id: format
-#        env:
-#          INPUT_TEXT: ${{ secrets.PAX_PG_PAX_DDL_FW_PWD }}
-#        run: |
-#          MID=$(( ${#INPUT_TEXT} / 2 ))
-#          FORMATTED="${INPUT_TEXT:0:$MID}:${INPUT_TEXT:$MID}"
-#          echo "result=[$FORMATTED]"
+      #      - name: Inject underscore every 10 characters
+      #        id: format
+      #        env:
+      #          INPUT_TEXT: ${{ secrets.PAX_PG_PAX_DDL_FW_PWD }}
+      #        run: |
+      #          MID=$(( ${#INPUT_TEXT} / 2 ))
+      #          FORMATTED="${INPUT_TEXT:0:$MID}:${INPUT_TEXT:$MID}"
+      #          echo "result=[$FORMATTED]"
 
-      - name: Validate services token
+      - name: Validate svc token
         env:
-          SERVICES_REPO_TOKEN: ${{ secrets.SERVICES_REPO_TOKEN }}
+          PAX_REPOS_PAT: ${{ secrets.PAX_REPOS_PAT }}
         run: |
-          if [ -z "${SERVICES_REPO_TOKEN}" ]; then
-            echo "::error::SERVICES_REPO_TOKEN is missing. It needs Actions read and write on PayamaX/services."
+          if [ -z "${PAX_REPOS_PAT}" ]; then
+            echo "::error::PAX_REPOS_PAT is missing. It needs Actions read and write on PayamaX/svc."
             exit 1
           fi
           # An impossible ref is rejected after authorization, so this does not start a workflow.
-          code="$(curl -sS -o "$RUNNER_TEMP/services-token.json" -w "%{http_code}" \
+          code="$(curl -sS -o "$RUNNER_TEMP/svc-token.json" -w "%{http_code}" \
             -X POST \
-            -H "Authorization: Bearer ${SERVICES_REPO_TOKEN}" \
+            -H "Authorization: Bearer ${PAX_REPOS_PAT}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/PayamaX/services/actions/workflows/PayamaXApiRebuild.yml/dispatches" \
+            "https://api.github.com/repos/PayamaX/svc/actions/workflows/PayamaXApiRebuild.yml/dispatches" \
             -d '{"ref":"permission-probe..invalid","inputs":{"PAX_TAG":"permission-probe"}}')"
-          echo "SERVICES_REPO_TOKEN dispatch probe: HTTP ${code}"
-          if [ -s "$RUNNER_TEMP/services-token.json" ]; then
-            cat "$RUNNER_TEMP/services-token.json"
+          echo "PAX_REPOS_PAT dispatch probe: HTTP ${code}"
+          if [ -s "$RUNNER_TEMP/svc-token.json" ]; then
+            cat "$RUNNER_TEMP/svc-token.json"
             echo
           fi
           case "$code" in
             404|422)
-              echo "SERVICES_REPO_TOKEN can dispatch workflows on PayamaX/services."
+              echo "PAX_REPOS_PAT can dispatch workflows on PayamaX/svc."
               ;;
             *)
-              echo "::error::SERVICES_REPO_TOKEN cannot dispatch workflows on PayamaX/services. It needs Actions read and write."
+              echo "::error::PAX_REPOS_PAT cannot dispatch workflows on PayamaX/svc. It needs Actions read and write."
               exit 1
               ;;
           esac
@@ -60,14 +60,14 @@ jobs:
       - name: Check Workspace token
         id: workspace
         env:
-          WORKSPACE_REPO_TOKEN: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          PAX_REPOS_PAT: ${{ secrets.PAX_REPOS_PAT }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          if [ -z "${WORKSPACE_REPO_TOKEN}" ]; then
-            echo "::error::Repository secret WORKSPACE_REPO_TOKEN is missing. Create a fine-grained PAT with contents read on PayamaX/Workspace and store it as WORKSPACE_REPO_TOKEN."
+          if [ -z "${PAX_REPOS_PAT}" ]; then
+            echo "::error::Repository secret PAX_REPOS_PAT is missing. Create a fine-grained PAT with contents read on PayamaX/Workspace and store it as PAX_REPOS_PAT."
             exit 1
           fi
-          if GIT_TERMINAL_PROMPT=0 git -c "http.extraHeader=AUTHORIZATION: bearer ${WORKSPACE_REPO_TOKEN}" \
+          if GIT_TERMINAL_PROMPT=0 git -c "http.extraHeader=AUTHORIZATION: bearer ${PAX_REPOS_PAT}" \
             ls-remote --exit-code --heads "${GITHUB_SERVER_URL}/PayamaX/Workspace.git" "refs/heads/${BRANCH}" >/dev/null; then
             ref="$BRANCH"
           else
@@ -87,7 +87,7 @@ jobs:
         with:
           repository: PayamaX/Workspace
           ref: ${{ steps.workspace.outputs.ref }}
-          token: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          token: ${{ secrets.PAX_REPOS_PAT }}
           path: .payamax-workspace
           persist-credentials: false
           sparse-checkout: .github/scripts
@@ -178,29 +178,29 @@ jobs:
 
       - name: Trigger Services rebuild
         env:
-          SERVICES_REPO_TOKEN: ${{ secrets.SERVICES_REPO_TOKEN }}
+          PAX_REPOS_PAT: ${{ secrets.PAX_REPOS_PAT }}
           BRANCH: ${{ github.ref_name }}
           PAX_TAG: ${{ env.PAX_TAG }}
         run: |
-          if [ -z "${SERVICES_REPO_TOKEN}" ]; then
-            echo "::error::Repository secret SERVICES_REPO_TOKEN is missing. It needs Actions read and write on PayamaX/services."
+          if [ -z "${PAX_REPOS_PAT}" ]; then
+            echo "::error::Repository secret PAX_REPOS_PAT is missing. It needs Actions read and write on PayamaX/svc."
             exit 1
           fi
           dispatch() {
             local target="$1"
             local body code
             body="$(jq -n --arg ref "$target" --arg tag "$PAX_TAG" '{ref:$ref, inputs:{PAX_TAG:$tag}}')"
-            code="$(curl -sS -o "$RUNNER_TEMP/services-dispatch.json" -w "%{http_code}" \
+            code="$(curl -sS -o "$RUNNER_TEMP/svc-dispatch.json" -w "%{http_code}" \
               -X POST \
-              -H "Authorization: Bearer ${SERVICES_REPO_TOKEN}" \
+              -H "Authorization: Bearer ${PAX_REPOS_PAT}" \
               -H "Accept: application/vnd.github+json" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/PayamaX/services/actions/workflows/PayamaXApiRebuild.yml/dispatches" \
+              "https://api.github.com/repos/PayamaX/svc/actions/workflows/PayamaXApiRebuild.yml/dispatches" \
               -d "$body")"
-            printf '%s' "$code" > "$RUNNER_TEMP/services-dispatch.code"
+            printf '%s' "$code" > "$RUNNER_TEMP/svc-dispatch.code"
             echo "Dispatch ${target}: HTTP ${code}"
-            if [ -s "$RUNNER_TEMP/services-dispatch.json" ]; then
-              cat "$RUNNER_TEMP/services-dispatch.json"
+            if [ -s "$RUNNER_TEMP/svc-dispatch.json" ]; then
+              cat "$RUNNER_TEMP/svc-dispatch.json"
               echo
             fi
             [ "$code" = "204" ]
@@ -209,10 +209,10 @@ jobs:
             echo "Started PayamaX Api Rebuild on ${BRANCH}."
             exit 0
           fi
-          code="$(cat "$RUNNER_TEMP/services-dispatch.code")"
+          code="$(cat "$RUNNER_TEMP/svc-dispatch.code")"
           if [ "$BRANCH" != "main" ] && { [ "$code" = "404" ] || [ "$code" = "422" ]; } && dispatch main; then
-            echo "PayamaX/services branch ${BRANCH} cannot run PayamaX Api Rebuild. Started it on main."
+            echo "PayamaX/svc branch ${BRANCH} cannot run PayamaX Api Rebuild. Started it on main."
             exit 0
           fi
-          echo "::error::Could not start PayamaX Api Rebuild. SERVICES_REPO_TOKEN needs Actions read and write on PayamaX/services."
+          echo "::error::Could not start PayamaX Api Rebuild. PAX_REPOS_PAT needs Actions read and write on PayamaX/svc."
           exit 1
