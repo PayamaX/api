@@ -14,11 +14,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.async
 import org.testcontainers.containers.GenericContainer
 import java.sql.DriverManager
 import org.testcontainers.containers.Network
-import org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy
 import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.images.ImagePullPolicy
 import org.testcontainers.images.PullPolicy
-import org.testcontainers.lifecycle.Startables
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 import org.testcontainers.utility.MountableFile
@@ -55,18 +53,19 @@ private class BindHostPort(
 }
 
 /**
- * Postgres, Flyway, and Keycloak from the services images (`ghcr.io/payamax/pgxdb-go`,
- * `ghcr.io/payamax/pgxfw-go`, and `ghcr.io/payamax/kcxkc-go`). On the `main` branch the tag is always `main`.
+ * Postgres and Keycloak from the services images (`ghcr.io/payamax/pgxdb-go` and
+ * `ghcr.io/payamax/kcxkc-go`). On the `main` branch the tag is always `main`.
  * Otherwise it is `PAX_TAG` from the environment, then from the nearest `.env`
  * in the current directory or its ancestors, and finally the current git branch.
  *
- * Postgres only creates roles and databases. `pgxfw-go` applies the `pax` migrations and exits.
+ * Postgres only creates roles and databases. The application's own Flyway applies the
+ * `pax` migrations from `db/migration` when the Spring context starts.
  *
  * `PAX_TC_PULL_POLICY` selects the image pull policy: `always`, `never`, or `default`.
  * An unset or blank variable is the same as `default`, which is the Testcontainers
  * policy and pulls an image when it is missing locally.
  *
- * Secret files mounted on Postgres, Flyway, and Keycloak contain `password`. The published
+ * Secret files mounted on Postgres and Keycloak contain `password`. The published
  * services images create `pax_ddl_fw`, `pax_dml_api`, and `kc_owner` with that
  * password. Images that read `/run/secrets` at startup receive the same value.
  *
@@ -160,7 +159,6 @@ abstract class TestsSuper {
 		private val keycloakPort = freePort()
 		private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
 		private val postgresLogs = StringBuilder()
-		private val flywayLogs = StringBuilder()
 		private val keycloakLogs = StringBuilder()
 
 		private val postgres: PostgreSQLContainer = PostgreSQLContainer(
@@ -182,16 +180,6 @@ abstract class TestsSuper {
 					.forLogMessage(".*database system is ready to accept connections.*\\s", 2)
 					.withStartupTimeout(Duration.ofMinutes(3)),
 			)
-
-		private val flyway: GenericContainer<*> = GenericContainer(
-			DockerImageName.parse("ghcr.io/payamax/pgxfw-go:$tag"),
-		)
-			.withImagePullPolicy(imagePull.policy)
-			.withNetwork(network)
-			.withCopyFileToContainer(MountableFile.forHostPath(ddlSecret), "/run/secrets/pg_pax_ddl_fw_password")
-			.withLogConsumer { frame -> flywayLogs.append(frame.utf8String) }
-			.dependsOn(postgres)
-			.withStartupCheckStrategy(OneShotStartupCheckStrategy().withTimeout(Duration.ofMinutes(3)))
 
 		private val keycloak: GenericContainer<*> = GenericContainer(
 			DockerImageName.parse("ghcr.io/payamax/kcxkc-go:$tag"),
@@ -222,7 +210,7 @@ abstract class TestsSuper {
 		init {
 			try {
 				postgres.start()
-				Startables.deepStart(flyway, keycloak).join()
+				keycloak.start()
 			} catch (failure: Throwable) {
 				throw IllegalStateException(startupFailure(failure), failure)
 			}
@@ -288,17 +276,14 @@ abstract class TestsSuper {
 
 		private fun startupFailure(failure: Throwable): String {
 			val postgresImage = "ghcr.io/payamax/pgxdb-go:$tag"
-			val flywayImage = "ghcr.io/payamax/pgxfw-go:$tag"
 			val keycloakImage = "ghcr.io/payamax/kcxkc-go:$tag"
 			return buildString {
-				appendLine("Failed to start the Postgres, Flyway, and Keycloak containers used by tests.")
+				appendLine("Failed to start the Postgres and Keycloak containers used by tests.")
 				appendLine("Postgres image: $postgresImage (${localImage(postgresImage)})")
-				appendLine("Flyway image: $flywayImage (${localImage(flywayImage)})")
 				appendLine("Keycloak image: $keycloakImage (${localImage(keycloakImage)})")
 				appendLine("Pull policy: ${imagePull.description}")
 				append(causeChain(failure))
 				append(containerLogs("Postgres", postgresLogs))
-				append(containerLogs("Flyway", flywayLogs))
 				append(containerLogs("Keycloak", keycloakLogs))
 			}
 		}
