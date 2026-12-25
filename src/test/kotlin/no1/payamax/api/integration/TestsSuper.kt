@@ -14,11 +14,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.async
 import org.testcontainers.containers.GenericContainer
 import java.sql.DriverManager
 import org.testcontainers.containers.Network
-import org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy
 import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.images.ImagePullPolicy
 import org.testcontainers.images.PullPolicy
-import org.testcontainers.lifecycle.Startables
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 import org.testcontainers.utility.MountableFile
@@ -55,18 +53,19 @@ private class BindHostPort(
 }
 
 /**
- * Postgres, Flyway, and Keycloak from the services images (`ghcr.io/payamax/pgxdb-go`,
- * `ghcr.io/payamax/pgxfw-go`, and `ghcr.io/payamax/kcxkc-go`). On the `main` branch the tag is always `main`.
- * Otherwise it is `PAX_TAG` from the environment, then from the nearest `.env`
- * in the current directory or its ancestors, and finally the current git branch.
+ * Postgres and Keycloak from the services images (`ghcr.io/payamax/pgxdb-go` and
+ * `ghcr.io/payamax/kcxkc-go`). The tag is the current git branch.
+ * `PAX_TAG` from the environment is used only when the branch cannot be determined,
+ * such as the detached checkout in Actions. The workspace tag scripts follow the same rule.
  *
- * Postgres only creates roles and databases. `pgxfw-go` applies the `pax` migrations and exits.
+ * Postgres only creates roles and databases. The application's own Flyway applies the
+ * `pax` migrations from `db/migration` when the Spring context starts.
  *
  * `PAX_TC_PULL_POLICY` selects the image pull policy: `always`, `never`, or `default`.
  * An unset or blank variable is the same as `default`, which is the Testcontainers
  * policy and pulls an image when it is missing locally.
  *
- * Secret files mounted on Postgres, Flyway, and Keycloak contain `password`. The published
+ * Secret files mounted on Postgres and Keycloak contain `password`. The published
  * services images create `pax_ddl_fw`, `pax_dml_api`, and `kc_owner` with that
  * password. Images that read `/run/secrets` at startup receive the same value.
  *
@@ -107,10 +106,10 @@ abstract class TestsSuper {
 	companion object {
 		private const val REALM = "pax"
 		private const val TRUSTED_CLIENT = "SwaggerUI"
-		private const val ADMIN_CLIENT = "Admin"
+		private const val ADMIN_CLIENT = "AMN"
 		private const val UNTRUSTED_CLIENT = "admin-cli"
-		private const val USERNAME = "user@pax.ir"
-		private const val ADMIN_USERNAME = "admin@pax.ir"
+		private const val USERNAME = "appuser@behzadian.com"
+		private const val ADMIN_USERNAME = "appadmin@behzadian.com"
 		private const val PASSWORD = "password"
 		private const val FLYWAY_USER = "pax_ddl_fw"
 		private const val DB_PASSWORD = "password"
@@ -146,8 +145,6 @@ abstract class TestsSuper {
 			END
 			${'$'}clear${'$'};
 		""".trimIndent()
-		private val DOTENV_PAX_TAG = Regex("""(?:export\s+)?PAX_TAG\s*=\s*(.*)""")
-
 		private val tag = imageTag()
 		private val imagePull = resolveImagePull()
 		private val secretDir: Path = Files.createTempDirectory("pax-pg-secrets")
@@ -160,7 +157,6 @@ abstract class TestsSuper {
 		private val keycloakPort = freePort()
 		private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()
 		private val postgresLogs = StringBuilder()
-		private val flywayLogs = StringBuilder()
 		private val keycloakLogs = StringBuilder()
 
 		private val postgres: PostgreSQLContainer = PostgreSQLContainer(
@@ -182,16 +178,6 @@ abstract class TestsSuper {
 					.forLogMessage(".*database system is ready to accept connections.*\\s", 2)
 					.withStartupTimeout(Duration.ofMinutes(3)),
 			)
-
-		private val flyway: GenericContainer<*> = GenericContainer(
-			DockerImageName.parse("ghcr.io/payamax/pgxfw-go:$tag"),
-		)
-			.withImagePullPolicy(imagePull.policy)
-			.withNetwork(network)
-			.withCopyFileToContainer(MountableFile.forHostPath(ddlSecret), "/run/secrets/pg_pax_ddl_fw_password")
-			.withLogConsumer { frame -> flywayLogs.append(frame.utf8String) }
-			.dependsOn(postgres)
-			.withStartupCheckStrategy(OneShotStartupCheckStrategy().withTimeout(Duration.ofMinutes(3)))
 
 		private val keycloak: GenericContainer<*> = GenericContainer(
 			DockerImageName.parse("ghcr.io/payamax/kcxkc-go:$tag"),
@@ -222,7 +208,7 @@ abstract class TestsSuper {
 		init {
 			try {
 				postgres.start()
-				Startables.deepStart(flyway, keycloak).join()
+				keycloak.start()
 			} catch (failure: Throwable) {
 				throw IllegalStateException(startupFailure(failure), failure)
 			}
@@ -288,17 +274,14 @@ abstract class TestsSuper {
 
 		private fun startupFailure(failure: Throwable): String {
 			val postgresImage = "ghcr.io/payamax/pgxdb-go:$tag"
-			val flywayImage = "ghcr.io/payamax/pgxfw-go:$tag"
 			val keycloakImage = "ghcr.io/payamax/kcxkc-go:$tag"
 			return buildString {
-				appendLine("Failed to start the Postgres, Flyway, and Keycloak containers used by tests.")
+				appendLine("Failed to start the Postgres and Keycloak containers used by tests.")
 				appendLine("Postgres image: $postgresImage (${localImage(postgresImage)})")
-				appendLine("Flyway image: $flywayImage (${localImage(flywayImage)})")
 				appendLine("Keycloak image: $keycloakImage (${localImage(keycloakImage)})")
 				appendLine("Pull policy: ${imagePull.description}")
 				append(causeChain(failure))
 				append(containerLogs("Postgres", postgresLogs))
-				append(containerLogs("Flyway", flywayLogs))
 				append(containerLogs("Keycloak", keycloakLogs))
 			}
 		}
@@ -372,33 +355,10 @@ abstract class TestsSuper {
 			return path
 		}
 
-		private fun imageTag(): String {
-			val branch = gitBranch()
-			if (branch == "main") return "main"
-
-			dotEnvTag()?.let { return it }
-			System.getenv("PAX_TAG")?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
-			return branch.takeIf { it.isNotBlank() }
+		private fun imageTag(): String =
+			gitBranch().takeIf { it.isNotBlank() }
+				?: System.getenv("PAX_TAG")?.trim()?.takeIf { it.isNotBlank() }
 				?: throw IllegalStateException("PAX_TAG is not set and the current git branch could not be determined.")
-		}
-
-		private fun dotEnvTag(): String? = generateSequence(Path.of("").toAbsolutePath().normalize()) { it.parent }
-			.map { it.resolve(".env") }.firstNotNullOfOrNull(::dotEnvTagFrom)
-
-		private fun dotEnvTagFrom(path: Path): String? = runCatching {
-			if (!Files.isRegularFile(path)) return@runCatching null
-
-			Files.newBufferedReader(path).useLines { lines ->
-				lines.firstNotNullOfOrNull { line ->
-					val match = DOTENV_PAX_TAG.matchEntire(line.trim()) ?: return@firstNotNullOfOrNull null
-					match.groupValues[1]
-						.trim()
-						.removeSurrounding("\"")
-						.removeSurrounding("'")
-						.takeIf { it.isNotBlank() }
-				}
-			}
-		}.getOrNull()
 
 		private fun gitBranch(): String = runCatching {
 			val process = ProcessBuilder("git", "branch", "--show-current")
