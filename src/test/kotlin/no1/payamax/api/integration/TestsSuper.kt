@@ -58,6 +58,8 @@ private class BindHostPort(
  * `ghcr.io/payamax/kcxkc-go`). The tag is the current git branch.
  * `PAX_TAG` from the environment is used only when the branch cannot be determined,
  * such as the detached checkout in Actions. The workspace tag scripts follow the same rule.
+ * When either image has no such tag, both fall back to `main`. A registry that cannot be
+ * reached or refuses access is not a missing tag, so it still fails the run.
  *
  * Postgres only creates roles and databases. The application's own Flyway applies the
  * `pax` migrations from `db/migration` when the Spring context starts.
@@ -149,8 +151,16 @@ abstract class TestsSuper {
 			END
 			${'$'}clear${'$'};
 		""".trimIndent()
-		private val tag = imageTag()
+		private const val POSTGRES_IMAGE = "ghcr.io/payamax/pgxdb-go"
+		private const val KEYCLOAK_IMAGE = "ghcr.io/payamax/kcxkc-go"
+		private const val FALLBACK_TAG = "main"
+		private val ALWAYS_PULL: ImagePullPolicy = PullPolicy.alwaysPull()
+
+		/** Docker's answers for an unknown tag, and for a branch name that is not a valid tag. */
+		private val MISSING_IMAGE = Regex("manifest unknown|no such manifest|invalid reference format", RegexOption.IGNORE_CASE)
 		private val imagePull = resolveImagePull()
+		private val requestedTag = imageTag()
+		private val tag = availableTag(requestedTag)
 		private val secretDir: Path = Files.createTempDirectory("pax-pg-secrets")
 		private val ownerSecret = dbSecret("pg_pax_owner_password")
 		private val ddlSecret = dbSecret("pg_pax_ddl_fw_password")
@@ -164,7 +174,7 @@ abstract class TestsSuper {
 		private val keycloakLogs = StringBuilder()
 
 		private val postgres: PostgreSQLContainer = PostgreSQLContainer(
-			DockerImageName.parse("ghcr.io/payamax/pgxdb-go:$tag").asCompatibleSubstituteFor("postgres"),
+			DockerImageName.parse("$POSTGRES_IMAGE:$tag").asCompatibleSubstituteFor("postgres"),
 		)
 			.withImagePullPolicy(imagePull.policy)
 			.withDatabaseName("pg")
@@ -184,7 +194,7 @@ abstract class TestsSuper {
 			)
 
 		private val keycloak: GenericContainer<*> = GenericContainer(
-			DockerImageName.parse("ghcr.io/payamax/kcxkc-go:$tag"),
+			DockerImageName.parse("$KEYCLOAK_IMAGE:$tag"),
 		)
 			.withImagePullPolicy(imagePull.policy)
 			.withNetwork(network)
@@ -277,10 +287,11 @@ abstract class TestsSuper {
 		private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
 		private fun startupFailure(failure: Throwable): String {
-			val postgresImage = "ghcr.io/payamax/pgxdb-go:$tag"
-			val keycloakImage = "ghcr.io/payamax/kcxkc-go:$tag"
+			val postgresImage = "$POSTGRES_IMAGE:$tag"
+			val keycloakImage = "$KEYCLOAK_IMAGE:$tag"
 			return buildString {
 				appendLine("Failed to start the Postgres and Keycloak containers used by tests.")
+				if (tag != requestedTag) appendLine("Tag $requestedTag is not available, so $tag is used.")
 				appendLine("Postgres image: $postgresImage (${localImage(postgresImage)})")
 				appendLine("Keycloak image: $keycloakImage (${localImage(keycloakImage)})")
 				appendLine("Pull policy: ${imagePull.description}")
@@ -298,11 +309,8 @@ abstract class TestsSuper {
 		}
 
 		private fun localImage(image: String): String = runCatching {
-			val process = ProcessBuilder("docker", "image", "inspect", "--format", "{{.Id}}", image)
-				.redirectErrorStream(true)
-				.start()
-			val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
-			if (process.waitFor() == 0 && output.isNotEmpty()) "present locally" else "not present locally: $output"
+			val (exitCode, output) = docker("image", "inspect", "--format", "{{.Id}}", image)
+			if (exitCode == 0 && output.isNotEmpty()) "present locally" else "not present locally: $output"
 		}.getOrElse { error -> "could not inspect: ${error.javaClass.simpleName}: ${error.message}" }
 
 		private fun causeChain(failure: Throwable): String {
@@ -327,7 +335,7 @@ abstract class TestsSuper {
 				)
 
 				"always" -> ImagePull(
-					PullPolicy.alwaysPull(),
+					ALWAYS_PULL,
 					"always. Testcontainers pulls an image even when a local copy exists.",
 				)
 
@@ -358,6 +366,28 @@ abstract class TestsSuper {
 			}
 			return path
 		}
+
+		private fun docker(vararg arguments: String): Pair<Int, String> {
+			val process = ProcessBuilder("docker", *arguments).redirectErrorStream(true).start()
+			val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+			return process.waitFor() to output
+		}
+
+		private fun availableTag(requested: String): String {
+			if (requested == FALLBACK_TAG) return requested
+			val missing = listOf(POSTGRES_IMAGE, KEYCLOAK_IMAGE).map { "$it:$requested" }.filter(::isMissing)
+			if (missing.isEmpty()) return requested
+			println("Test images not available: ${missing.joinToString()}. Falling back to tag $FALLBACK_TAG.")
+			return FALLBACK_TAG
+		}
+
+		/** Looks where the pull policy would: `never` only locally, `always` only in the registry. */
+		private fun isMissing(image: String): Boolean = runCatching {
+			if (imagePull.policy !== ALWAYS_PULL && docker("image", "inspect", image).first == 0) return false
+			if (imagePull.policy === NeverPull) return true
+			val (exitCode, output) = docker("manifest", "inspect", image)
+			exitCode != 0 && MISSING_IMAGE.containsMatchIn(output)
+		}.getOrDefault(false)
 
 		private fun imageTag(): String =
 			gitBranch().takeIf { it.isNotBlank() }
