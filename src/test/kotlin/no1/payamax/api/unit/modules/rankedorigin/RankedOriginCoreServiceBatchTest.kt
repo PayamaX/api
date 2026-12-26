@@ -16,7 +16,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate
 import org.springframework.http.HttpStatus
-import java.time.Instant
+import java.time.Instant as Jinstant
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -53,7 +53,7 @@ class RankedOriginCoreServiceBatchTest {
 		// Arrange
 		val globalId = UUID.randomUUID()
 		val owner = UUID.randomUUID()
-		val stored = stored(globalId, origin = "PayamaX", rank = 1f, deleted = Instant.parse("2020-01-01T00:00:00Z"))
+		val stored = stored(globalId, origin = "PayamaX", rank = 1f, deleted = Jinstant.parse("2020-01-01T00:00:00Z"))
 		givenStored(stored)
 		val saved = runBlocking {
 			service.persist(
@@ -127,10 +127,10 @@ class RankedOriginCoreServiceBatchTest {
 		return saved.firstValue.toList()
 	}
 
-	private fun stored(globalId: UUID, origin: String, rank: Float, deleted: Instant? = null) = RankedOriginEntity(
+	private fun stored(globalId: UUID, origin: String, rank: Float, deleted: Jinstant? = null) = RankedOriginEntity(
 		id = 1L,
 		globalId = globalId,
-		updated = Instant.parse("2020-01-01T00:00:00Z"),
+		updated = Jinstant.parse("2020-01-01T00:00:00Z"),
 		deleted = deleted,
 		origin = origin,
 		rank = rank,

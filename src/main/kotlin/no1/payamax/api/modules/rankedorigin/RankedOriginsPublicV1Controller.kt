@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
-import java.time.Instant
+import java.time.Instant as Jinstant
 
 @RequestMapping("/v1/public/ranked-origins")
 @RestController
@@ -18,8 +18,8 @@ class RankedOriginsPublicV1Controller(private val publicProvider: RankedOriginPu
 	@PermitAll
 	@GetMapping("/changes")
 	suspend fun get(
-		@RequestParam lastSynced: Instant,
-		@RequestParam cursorInstant: Instant? = null,
+		@RequestParam lastSynced: Jinstant,
+		@RequestParam cursorInstant: Jinstant? = null,
 		@RequestParam cursorIdentifier: Long? = null,
 	): List<RankedOriginPublicPortable> = publicProvider.changes(lastSynced, RankedOriginCursor.create(cursorInstant, cursorIdentifier))
 }

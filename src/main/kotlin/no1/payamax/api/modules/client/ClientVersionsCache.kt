@@ -3,13 +3,13 @@ package no1.payamax.api.modules.client
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Component
-import java.time.Instant
+import java.time.Instant as Jinstant
 import java.util.Locale
 
 data class CachedClientVersion(
 	val versionKey: String,
-	val deprecation: Instant?,
-	val expiration: Instant?,
+	val deprecation: Jinstant?,
+	val expiration: Jinstant?,
 	/** Download link of the highest version number of the same client. */
 	val latestDownloadLink: String,
 	val endpointsVersions: Set<Int>,

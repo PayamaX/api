@@ -107,8 +107,8 @@ abstract class RankedOriginsProtectedV1TestBase : TestsSuper() {
 	protected suspend fun insert(origin: String, position: Int, rank: Double, owner: UUID?) {
 		var spec = databaseClient.sql(
 			"""
-			INSERT INTO ranked_origin (global_id, origin, owner_global_id, position, rank, updated)
-			VALUES (:globalId, :origin, :owner, :position, :rank, :updated)
+			INSERT INTO ranked_origin (global_id, origin, owner_global_id, position, rank, created, updated)
+			VALUES (:globalId, :origin, :owner, :position, :rank, :updated, :updated)
 			""".trimIndent(),
 		)
 			.bind("globalId", UUID.randomUUID())

@@ -11,7 +11,7 @@ import org.springframework.data.r2dbc.core.select
 import org.springframework.data.relational.core.query.Criteria
 import org.springframework.data.relational.core.query.Query
 import org.springframework.stereotype.Service
-import java.time.Instant
+import java.time.Instant as Jinstant
 import java.util.*
 
 @Service
@@ -22,9 +22,8 @@ class RankedOriginCoreService(
 		if (input.rank !in 0.0..1.0) {
 			throw InvalidValueException("Rank must be between 0 and 1.")
 		}
-		val now = Instant.now()
 		val persisted = repository.findOneByOrigin(input.origin)
-		return repository.save(assign(input, persisted, now))
+		return repository.save(assign(input, persisted))
 	}
 
 	override suspend fun persist(inputs: List<RankedOriginCoreInput>): List<RankedOriginEntity> {
@@ -38,11 +37,10 @@ class RankedOriginCoreService(
 		for (entity in repository.findAllByOriginIn(inputs.map { it.origin }.distinct())) {
 			byOrigin[entity.origin] = entity
 		}
-		val now = Instant.now()
 		val applied = ArrayList<RankedOriginEntity>(inputs.size)
 		for (input in inputs) {
 			val persisted = byOrigin[input.origin]
-			val entity = assign(input, persisted, now)
+			val entity = assign(input, persisted)
 			byOrigin[entity.origin] = entity
 			applied += entity
 		}
@@ -50,9 +48,8 @@ class RankedOriginCoreService(
 		return applied
 	}
 
-	private fun assign(input: RankedOriginCoreInput, persisted: RankedOriginEntity?, now: Instant): RankedOriginEntity {
+	private fun assign(input: RankedOriginCoreInput, persisted: RankedOriginEntity?): RankedOriginEntity {
 		if (persisted != null) {
-			persisted.updated = now
 			persisted.deleted = null
 			persisted.origin = input.origin
 			persisted.rank = input.rank
@@ -64,8 +61,6 @@ class RankedOriginCoreService(
 		return RankedOriginEntity(
 			null,
 			UUID.randomUUID(),
-			now,
-			null,
 			input.origin,
 			input.rank,
 			input.ownerGlobalId,
@@ -74,7 +69,7 @@ class RankedOriginCoreService(
 		)
 	}
 
-	override suspend fun changes(lastSynced: Instant, cursor: RankedOriginCursor?): List<RankedOriginEntity> {
+	override suspend fun changes(lastSynced: Jinstant, cursor: RankedOriginCursor?): List<RankedOriginEntity> {
 		val criteria = if (cursor == null) {
 			Criteria.where("updated").greaterThan(lastSynced)
 		} else {

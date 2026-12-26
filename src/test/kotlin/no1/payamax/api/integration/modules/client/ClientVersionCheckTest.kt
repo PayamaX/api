@@ -48,9 +48,21 @@ class ClientVersionCheckTest : TestsSuper() {
 		// The same migration creates the tables first, which already exist here.
 		val migration = ClassPathResource(MIGRATION).getContentAsString(Charsets.UTF_8)
 		val inserts = migration.substring(migration.indexOf("insert into"))
-		database { ScriptUtils.executeSqlScript(it, ByteArrayResource(inserts.toByteArray())) }
+		// It ran before the timestamps existed, so they need a default while it is repeated.
+		database { connection ->
+			timestampDefaults("set default now()").forEach { connection.createStatement().use { statement -> statement.execute(it) } }
+			try {
+				ScriptUtils.executeSqlScript(connection, ByteArrayResource(inserts.toByteArray()))
+			} finally {
+				timestampDefaults("drop default").forEach { connection.createStatement().use { statement -> statement.execute(it) } }
+			}
+		}
 		versions.clear()
 	}
+
+	private fun timestampDefaults(change: String): List<String> =
+		listOf("client", "client_version", "client_version_endpoints")
+			.map { "alter table $it alter column created $change, alter column updated $change" }
 
 	@Test
 	fun `a request without a client is rejected`() {
@@ -118,8 +130,8 @@ class ClientVersionCheckTest : TestsSuper() {
 		// Arrange
 		execute("update client_version set deprecation = '2020-01-01', expiration = '2999-01-01', download_link = 'http://pax/get/1' where version_key = 'SWAGGER#1'")
 		execute(
-			"insert into client_version (global_id, client_id, version_code, version_number, version_key, download_link, released, changes) " +
-				"values (gen_random_uuid(), 1, 'two', 2, 'SWAGGER#2', 'http://pax/get/2', now(), '')",
+			"insert into client_version (global_id, client_id, version_code, version_number, version_key, download_link, released, changes, created, updated) " +
+				"values (gen_random_uuid(), 1, 'two', 2, 'SWAGGER#2', 'http://pax/get/2', now(), '', now(), now())",
 		)
 
 		// Act

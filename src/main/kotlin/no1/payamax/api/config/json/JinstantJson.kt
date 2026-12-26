@@ -10,31 +10,31 @@ import tools.jackson.databind.DeserializationContext
 import tools.jackson.databind.SerializationContext
 import tools.jackson.databind.ValueDeserializer
 import tools.jackson.databind.ValueSerializer
-import java.time.Instant
+import java.time.Instant as Jinstant
 
 /**
- * JSON form of [Instant]: epoch milliseconds, a dot, then the remaining nanoseconds
+ * JSON form of [Jinstant]: epoch milliseconds, a dot, then the remaining nanoseconds
  * of that millisecond as six digits. `2234.567890` is 2234 ms and 567890 ns.
  */
 @JacksonComponent
-class KotlinInstantJson {
+class JinstantJson {
 	init {
 		registerOpenApi()
 	}
 
-	class Serializer : ValueSerializer<Instant>() {
-		override fun serialize(value: Instant, gen: JsonGenerator, ctxt: SerializationContext) {
+	class Serializer : ValueSerializer<Jinstant>() {
+		override fun serialize(value: Jinstant, gen: JsonGenerator, ctxt: SerializationContext) {
 			gen.writeString(format(value))
 		}
 	}
 
-	class Deserializer : ValueDeserializer<Instant>() {
-		override fun deserialize(parser: JsonParser, ctxt: DeserializationContext): Instant {
+	class Deserializer : ValueDeserializer<Jinstant>() {
+		override fun deserialize(parser: JsonParser, ctxt: DeserializationContext): Jinstant {
 			if (parser.currentToken() != JsonToken.VALUE_STRING) {
-				return ctxt.reportInputMismatch(Instant::class.java, "Instant must be a seconds.nanos string")
+				return ctxt.reportInputMismatch(Jinstant::class.java, "Instant must be a seconds.nanos string")
 			}
 			return parse(parser.valueAsString)
-				?: ctxt.reportInputMismatch(Instant::class.java, "Instant must use the seconds.nanos form, such as 2234.567890")
+				?: ctxt.reportInputMismatch(Jinstant::class.java, "Instant must use the seconds.nanos form, such as 2234.567890")
 		}
 	}
 
@@ -43,27 +43,27 @@ class KotlinInstantJson {
 
 		fun registerOpenApi() {
 			SpringDocUtils.getConfig()
-				.addSimpleTypesForParameterObject(Instant::class.java)
-				.replaceWithSchema(Instant::class.java, openApiSchema())
+				.addSimpleTypesForParameterObject(Jinstant::class.java)
+				.replaceWithSchema(Jinstant::class.java, openApiSchema())
 		}
 
 		fun openApiSchema(): StringSchema = StringSchema().apply {
 			pattern = "^${TEXT.pattern}$"
-			example = format(Instant.now())
+			example = format(Jinstant.now())
 			description = "Epoch seconds, a dot, then the remaining nanoseconds."
 		}
 
-		fun format(instant: Instant): String {
+		fun format(instant: Jinstant): String {
 			return "${instant.epochSecond}.${"%09d".format(instant.nano)}"
 		}
 
-		fun parse(text: String): Instant? {
+		fun parse(text: String): Jinstant? {
 			val match = TEXT.matchEntire(text) ?: return null
 			val parts = text.split('.')
 			if(parts.size != 2) return null
 			val seconds =parts[0].toLongOrNull() ?: return null
 			val nanos = parts[1].toLongOrNull() ?: return null
-			return Instant.ofEpochSecond(seconds, nanos)
+			return Jinstant.ofEpochSecond(seconds, nanos)
 		}
 
 		private fun parts(seconds: String, nanos: Int): Pair<Long, Int> {

@@ -38,7 +38,7 @@ class PayamakReportPublicService(
 					proc.generalRank,
 					proc.userOverrideRank,
 					proc.processorProvidedComment,
-					proc.position
+					proc.position,
 				)
 				entity2.payamakReport = saved
 				ruleReportRepo.save(entity2)

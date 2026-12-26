@@ -5,7 +5,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository
 import org.springframework.stereotype.Repository
 import java.util.*
-import java.time.Instant
+import java.time.Instant as Jinstant
 
 @Repository
 interface RankedOriginRepository : CoroutineCrudRepository<RankedOriginEntity, Long> {

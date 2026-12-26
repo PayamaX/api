@@ -4,13 +4,15 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.convert.converter.Converter
 import org.springframework.data.convert.CustomConversions
+import org.springframework.data.convert.ReadingConverter
+import org.springframework.data.convert.WritingConverter
 import org.springframework.data.r2dbc.convert.R2dbcCustomConversions
 import org.springframework.data.r2dbc.dialect.DialectResolver
 import org.springframework.data.relational.core.mapping.NamingStrategy
 import org.springframework.r2dbc.core.DatabaseClient
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.time.Instant
+import java.time.Instant as Jinstant
 
 @Configuration
 class DatabaseConfiguration {
@@ -27,22 +29,26 @@ class DatabaseConfiguration {
 		storeConverters.addAll(R2dbcCustomConversions.STORE_CONVERTERS)
 		return R2dbcCustomConversions(
 			CustomConversions.StoreConversions.of(dialect.simpleTypeHolder, storeConverters),
-			kotlinInstantConverters,
+			jinstantConverters + kinstantConverters,
 		)
 	}
 }
 
-internal val kotlinInstantConverters: List<Converter<*, *>> = listOf(
-	KotlinInstantToLocalDateTime(),
-	LocalDateTimeToKotlinInstant(),
+// Both sides are simple types, so each converter must state its direction. Otherwise
+// Spring Data also writes with the reading one and the stored time shifts to the session time zone.
+internal val jinstantConverters: List<Converter<*, *>> = listOf(
+	JinstantToLocalDateTime(),
+	LocalDateTimeToJinstant(),
 )
 
-private class KotlinInstantToLocalDateTime : Converter<Instant, LocalDateTime> {
-	override fun convert(source: Instant): LocalDateTime =
+@WritingConverter
+private class JinstantToLocalDateTime : Converter<Jinstant, LocalDateTime> {
+	override fun convert(source: Jinstant): LocalDateTime =
 		LocalDateTime.ofInstant(source, ZoneOffset.UTC)
 }
 
-private class LocalDateTimeToKotlinInstant : Converter<LocalDateTime, Instant> {
-	override fun convert(source: LocalDateTime): Instant =
+@ReadingConverter
+private class LocalDateTimeToJinstant : Converter<LocalDateTime, Jinstant> {
+	override fun convert(source: LocalDateTime): Jinstant =
 		source.toInstant(ZoneOffset.UTC)
 }

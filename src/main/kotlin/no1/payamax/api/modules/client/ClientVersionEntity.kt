@@ -6,12 +6,13 @@ import jakarta.persistence.ForeignKey
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.UniqueConstraint
-import no1.payamax.api.config.r2dbc.Sequenced
+import no1.payamax.api.config.r2dbc.EntityBase
 import org.hibernate.annotations.ColumnDefault
+import org.springframework.data.relational.core.mapping.InsertOnlyProperty
 import org.springframework.data.relational.core.mapping.Table
-import java.time.Instant
 import java.util.UUID
 import jakarta.persistence.Table as JpaTable
+import java.time.Instant as Jinstant
 
 @Entity
 @JpaTable(
@@ -44,13 +45,19 @@ class ClientVersionEntity(
 
 	@Column(length = 512)
 	var downloadLink: String,
-	var released: Instant,
-	var deprecation: Instant?,
-	var expiration: Instant?,
+	var released: Jinstant,
+	var deprecation: Jinstant?,
+	var expiration: Jinstant?,
 
 	@Column(length = 4096)
 	var changes: String,
-) : Sequenced {
+
+	@InsertOnlyProperty
+	@Column(updatable = false)
+	override var created: Jinstant = Jinstant.now(),
+	override var updated: Jinstant = created,
+	override var deleted: Jinstant? = null,
+) : EntityBase {
 	@ManyToOne
 	@JoinColumn(
 		name = "client_id",

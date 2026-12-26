@@ -1,6 +1,6 @@
 package no1.payamax.api.unit.modules.rankedorigin
 
-import no1.payamax.api.config.json.KotlinInstantConverter
+import no1.payamax.api.config.json.JinstantConverter
 import no1.payamax.api.exceptions.GlobalExceptionHandler
 import no1.payamax.api.modules.rankedorigin.RankedOriginCursor
 import no1.payamax.api.modules.rankedorigin.RankedOriginPublicContract
@@ -15,14 +15,14 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import java.util.UUID
-import java.time.Instant
+import java.time.Instant as Jinstant
 
 class RankedOriginsChangesQueryTest {
 	@Test
 	fun `query instants use the seconds nanos form`() {
 		val provider = RecordingPublicContract()
 		val conversion = DefaultFormattingConversionService()
-		conversion.addConverter(KotlinInstantConverter())
+		conversion.addConverter(JinstantConverter())
 		val mockMvc = MockMvcBuilders.standaloneSetup(RankedOriginsPublicV1Controller(provider))
 			.setControllerAdvice(GlobalExceptionHandler())
 			.setConversionService(conversion)
@@ -35,7 +35,7 @@ class RankedOriginsChangesQueryTest {
 				.param("cursorIdentifier", "0"),
 		).andExpect(status().isOk)
 
-		val instant = Instant.ofEpochSecond(2, 234_567_890)
+		val instant = Jinstant.ofEpochSecond(2, 234_567_890)
 		assertEquals(instant, provider.lastSynced)
 		assertEquals(RankedOriginCursor(instant, 0), provider.cursor)
 	}
@@ -44,7 +44,7 @@ class RankedOriginsChangesQueryTest {
 	fun `a cursor needs both instant and identifier`() {
 		val provider = RecordingPublicContract()
 		val conversion = DefaultFormattingConversionService()
-		conversion.addConverter(KotlinInstantConverter())
+		conversion.addConverter(JinstantConverter())
 		val mockMvc = MockMvcBuilders.standaloneSetup(RankedOriginsPublicV1Controller(provider))
 			.setControllerAdvice(GlobalExceptionHandler())
 			.setConversionService(conversion)
@@ -66,10 +66,10 @@ class RankedOriginsChangesQueryTest {
 	}
 
 	private class RecordingPublicContract : RankedOriginPublicContract {
-		var lastSynced: Instant? = null
+		var lastSynced: Jinstant? = null
 		var cursor: RankedOriginCursor? = null
 
-		override suspend fun changes(lastSynced: Instant, cursor: RankedOriginCursor?): List<RankedOriginPublicPortable> {
+		override suspend fun changes(lastSynced: Jinstant, cursor: RankedOriginCursor?): List<RankedOriginPublicPortable> {
 			this.lastSynced = lastSynced
 			this.cursor = cursor
 			return emptyList()

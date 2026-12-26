@@ -22,6 +22,8 @@ interface PayamakReportRepository : CoroutineCrudRepository<PayamakReportEntity,
 		       ranked_origin_owner_global_id,
 		       ranked_origin_position,
 		       ranked_origin_comment,
+		       ranked_origin_created,
+		       ranked_origin_updated,
 		       ranked_origin_deleted
 		FROM (
 		    SELECT pr.origin AS origin,
@@ -34,11 +36,13 @@ interface PayamakReportRepository : CoroutineCrudRepository<PayamakReportEntity,
 		           ro.owner_global_id AS ranked_origin_owner_global_id,
 		           ro.position AS ranked_origin_position,
 		           ro.comment AS ranked_origin_comment,
+		           ro.created AS ranked_origin_created,
+		           ro.updated AS ranked_origin_updated,
 		           ro.deleted AS ranked_origin_deleted
 		    FROM payamak_report pr
 		    LEFT JOIN ranked_origin ro ON ro.origin = pr.origin AND ro.deleted IS NULL
 		    WHERE (:origin = '' OR pr.origin = :origin)
-		    GROUP BY pr.origin, ro.id, ro.global_id, ro.rank, ro.owner_global_id, ro.position, ro.comment, ro.deleted
+		    GROUP BY pr.origin, ro.id, ro.global_id, ro.rank, ro.owner_global_id, ro.position, ro.comment, ro.created, ro.updated, ro.deleted
 		) summary
 		ORDER BY
 		    CASE WHEN :sortProperty = 'spamCount' AND :sortDirection = 'ASC' THEN spam_count END ASC,
@@ -62,7 +66,7 @@ interface PayamakReportRepository : CoroutineCrudRepository<PayamakReportEntity,
 		    FROM payamak_report pr
 		    LEFT JOIN ranked_origin ro ON ro.origin = pr.origin AND ro.deleted IS NULL
 		    WHERE (:origin = '' OR pr.origin = :origin)
-		    GROUP BY pr.origin, ro.id, ro.global_id, ro.rank, ro.owner_global_id, ro.position, ro.comment, ro.deleted
+		    GROUP BY pr.origin, ro.id, ro.global_id, ro.rank, ro.owner_global_id, ro.position, ro.comment, ro.created, ro.updated, ro.deleted
 		) summary
 		"""
 	)

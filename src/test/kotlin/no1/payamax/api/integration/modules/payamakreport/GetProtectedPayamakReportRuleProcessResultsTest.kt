@@ -191,10 +191,10 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 			"""
 			INSERT INTO payamak_report_rule_process_result (
 				global_id, payamak_report_id, processor_name, processor_version, general_rank,
-				user_override_rank, processor_provided_comment, position
+				user_override_rank, processor_provided_comment, position, created, updated
 			) VALUES (
 				:globalId, :reportId, :processorName, :processorVersion, :generalRank,
-				:userOverrideRank, :processorProvidedComment, :position
+				:userOverrideRank, :processorProvidedComment, :position, now() at time zone 'utc', now() at time zone 'utc'
 			)
 			RETURNING id
 			""".trimIndent(),

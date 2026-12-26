@@ -12,7 +12,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.servlet.HandlerExceptionResolver
-import java.time.Instant
+import java.time.Instant as Jinstant
 
 /** Request header, or query parameter, that names the calling client version. */
 const val CLIENT_VERSION_HEADER = "client"
@@ -75,7 +75,7 @@ class ClientVersionCheckFilter(
 		}
 		val version = versions.find(key) ?: throw UndefinedClientException(key)
 
-		val now = Instant.now()
+		val now = Jinstant.now()
 		if (version.expiration?.isBefore(now) == true) {
 			throw ExpiredClientVersionException(version)
 		}

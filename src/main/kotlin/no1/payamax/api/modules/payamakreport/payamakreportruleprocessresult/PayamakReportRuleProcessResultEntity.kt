@@ -6,10 +6,12 @@ import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.UniqueConstraint
-import no1.payamax.api.config.r2dbc.Sequenced
+import no1.payamax.api.config.r2dbc.EntityBase
 import no1.payamax.api.modules.payamakreport.PayamakReportEntity
 import org.hibernate.annotations.ColumnDefault
+import org.springframework.data.relational.core.mapping.InsertOnlyProperty
 import org.springframework.data.relational.core.mapping.Table
+import java.time.Instant as Jinstant
 import java.util.UUID
 import jakarta.persistence.Table as JpaTable
 
@@ -40,7 +42,13 @@ class PayamakReportRuleProcessResultEntity(
 	@Column(length = 4096)
 	var processorProvidedComment: String?,
 	var position: Int,
-) : Sequenced {
+
+	@InsertOnlyProperty
+	@Column(updatable = false)
+	override var created: Jinstant = Jinstant.now(),
+	override var updated: Jinstant = created,
+	override var deleted: Jinstant? = null,
+) : EntityBase {
 	@ManyToOne
 	@JoinColumn(name = "payamak_report_id", nullable = false, referencedColumnName = "id", insertable = false, updatable = false)
 	@org.springframework.data.annotation.Transient

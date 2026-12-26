@@ -1,6 +1,6 @@
 package no1.payamax.api.modules.rankedorigin
 
-import java.time.Instant
+import java.time.Instant as Jinstant
 import java.util.*
 
 data class RankedOriginProtectedPortable(
@@ -11,7 +11,9 @@ data class RankedOriginProtectedPortable(
 	val ownerGlobalId: UUID?,
 	val position: Int,
 	val comment: String?,
-	val deleted: Instant?,
+	val created: Jinstant,
+	val updated: Jinstant,
+	val deleted: Jinstant?,
 ) {
 	companion object {
 		fun create(entity: RankedOriginEntity) = RankedOriginProtectedPortable(
@@ -22,6 +24,8 @@ data class RankedOriginProtectedPortable(
 			entity.ownerGlobalId,
 			entity.position,
 			entity.comment,
+			entity.created,
+			entity.updated,
 			entity.deleted,
 		)
 	}

@@ -3,11 +3,13 @@ package no1.payamax.api.modules.client
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.UniqueConstraint
-import no1.payamax.api.config.r2dbc.Sequenced
+import no1.payamax.api.config.r2dbc.EntityBase
 import org.hibernate.annotations.ColumnDefault
+import org.springframework.data.relational.core.mapping.InsertOnlyProperty
 import org.springframework.data.relational.core.mapping.Table
 import java.util.UUID
 import jakarta.persistence.Table as JpaTable
+import java.time.Instant as Jinstant
 
 @Entity
 @JpaTable(
@@ -26,4 +28,10 @@ class ClientEntity(
 
 	@Column(length = 64)
 	var name: String,
-) : Sequenced
+
+	@InsertOnlyProperty
+	@Column(updatable = false)
+	override var created: Jinstant = Jinstant.now(),
+	override var updated: Jinstant = created,
+	override var deleted: Jinstant? = null,
+) : EntityBase
