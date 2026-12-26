@@ -16,7 +16,7 @@ import kotlin.test.assertFailsWith
 
 class PayamakReportProtectedServiceFlagTest : PayamakReportProtectedServiceTestBase() {
 	@Test
-	fun `flag marks a report and saves it`() {
+	fun `when a report is flagged, then it is marked and saved`() {
 		// Arrange
 		val entity = report(flagged = false)
 		given(entity)
@@ -35,7 +35,7 @@ class PayamakReportProtectedServiceFlagTest : PayamakReportProtectedServiceTestB
 	}
 
 	@Test
-	fun `flag clears a report flag and saves it`() {
+	fun `when a report is unflagged, then its flag is cleared and saved`() {
 		// Arrange
 		val entity = report(state = PayamakReportStates.REVIEWED, flagged = true, decidedDiagnostics = PayamakReportDiagnostics.Useful)
 		given(entity)
@@ -55,7 +55,7 @@ class PayamakReportProtectedServiceFlagTest : PayamakReportProtectedServiceTestB
 	}
 
 	@Test
-	fun `flag does not save when the flag already matches`() {
+	fun `when the flag already matches, then the report is not saved`() {
 		// Arrange
 		val entity = report(flagged = true, reviewerComment = "untouched")
 		given(entity)
@@ -74,7 +74,7 @@ class PayamakReportProtectedServiceFlagTest : PayamakReportProtectedServiceTestB
 	}
 
 	@Test
-	fun `flag rejects a missing report`() {
+	fun `when the flagged report is missing, then the call is rejected`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 		given(null)

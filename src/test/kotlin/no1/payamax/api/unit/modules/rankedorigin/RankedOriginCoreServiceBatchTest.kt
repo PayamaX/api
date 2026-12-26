@@ -16,7 +16,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate
 import org.springframework.http.HttpStatus
-import java.time.Instant
+import java.time.Instant as Jinstant
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,9 +26,11 @@ class RankedOriginCoreServiceBatchTest {
 	private val service = RankedOriginCoreService(repository, mock<R2dbcEntityTemplate>())
 
 	@Test
-	fun `persist creates one origin and applies a later item to it`() {
+	fun `when a batch repeats a new origin, then one origin is created and the later item is applied to it`() {
 		// Arrange
 		givenStored()
+
+		// Act
 		val saved = runBlocking {
 			service.persist(
 				listOf(
@@ -49,12 +51,14 @@ class RankedOriginCoreServiceBatchTest {
 	}
 
 	@Test
-	fun `persist updates a stored origin and creates another`() {
+	fun `when a batch has a stored and a new origin, then one is updated and the other is created`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 		val owner = UUID.randomUUID()
-		val stored = stored(globalId, origin = "PayamaX", rank = 1f, deleted = Instant.parse("2020-01-01T00:00:00Z"))
+		val stored = stored(globalId, origin = "PayamaX", rank = 1f, deleted = Jinstant.parse("2020-01-01T00:00:00Z"))
 		givenStored(stored)
+
+		// Act
 		val saved = runBlocking {
 			service.persist(
 				listOf(
@@ -77,7 +81,7 @@ class RankedOriginCoreServiceBatchTest {
 	}
 
 	@Test
-	fun `persist rejects a rank outside 0 to 1`() {
+	fun `when a rank is outside 0 to 1, then the batch is rejected`() {
 		// Arrange
 		// No stored origins are loaded.
 
@@ -93,7 +97,7 @@ class RankedOriginCoreServiceBatchTest {
 	}
 
 	@Test
-	fun `persist rejects an empty item list`() {
+	fun `when the item list is empty, then the batch is rejected`() {
 		// Arrange
 		// No stored origins are loaded.
 
@@ -127,10 +131,10 @@ class RankedOriginCoreServiceBatchTest {
 		return saved.firstValue.toList()
 	}
 
-	private fun stored(globalId: UUID, origin: String, rank: Float, deleted: Instant? = null) = RankedOriginEntity(
+	private fun stored(globalId: UUID, origin: String, rank: Float, deleted: Jinstant? = null) = RankedOriginEntity(
 		id = 1L,
 		globalId = globalId,
-		updated = Instant.parse("2020-01-01T00:00:00Z"),
+		updated = Jinstant.parse("2020-01-01T00:00:00Z"),
 		deleted = deleted,
 		origin = origin,
 		rank = rank,

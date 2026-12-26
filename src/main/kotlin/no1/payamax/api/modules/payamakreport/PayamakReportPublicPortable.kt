@@ -1,5 +1,6 @@
 package no1.payamax.api.modules.payamakreport
 
+import java.time.Instant as Jinstant
 import java.util.UUID
 
 class PayamakReportPublicPortable(
@@ -10,5 +11,8 @@ class PayamakReportPublicPortable(
 	val reporterComment: String?,
 	val detectedDiagnostics: PayamakReportDiagnostics,
 	val expectedDiagnostics: PayamakReportDiagnostics?,
+	val created: Jinstant,
+	val updated: Jinstant,
+	val deleted: Jinstant?,
 ) {
 }

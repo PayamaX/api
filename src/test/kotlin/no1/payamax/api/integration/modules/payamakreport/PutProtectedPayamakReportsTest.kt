@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put stores the decision and comment on every listed report`() {
+	fun `when several reports are reviewed, then the decision and comment are stored on each`() {
 		// Arrange
 		val (first, second, other) = runBlocking {
 			Triple(
@@ -50,7 +50,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put clears the comment when it is null`() {
+	fun `when the reviewer comment is null, then the stored comments are cleared`() {
 		// Arrange
 		val globalId = runBlocking { insert(state = "REVIEWED", reviewerComment = "old note", decidedDiagnostics = "Spam") }
 
@@ -69,7 +69,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put changes nothing when one report is missing`() {
+	fun `when one listed report is missing, then nothing is changed`() {
 		// Arrange
 		val globalId = runBlocking { insert(state = "PENDING", reviewerComment = "untouched") }
 		val missing = UUID.randomUUID()
@@ -89,7 +89,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put rejects an empty id list`() {
+	fun `when the id list is empty, then the request is rejected`() {
 		// Arrange
 		val body = """{"globalIds":[],"decidedDiagnostics":"Spam","reviewerComment":null}"""
 
@@ -107,7 +107,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `put rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN reviews several reports, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -119,7 +119,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `put rejects a caller with no credentials`() {
+	fun `when a caller with no credentials reviews several reports, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -131,7 +131,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `put rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience reviews several reports, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -143,7 +143,7 @@ class PutProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `put rejects a malformed token`() {
+	fun `when a caller with a malformed token reviews several reports, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 

@@ -1,5 +1,6 @@
 package no1.payamax.api.modules.payamakreport
 
+import java.time.Instant as Jinstant
 import java.util.UUID
 
 class PayamakReportProtectedPortable(
@@ -16,6 +17,9 @@ class PayamakReportProtectedPortable(
 	val detectedDiagnostics: PayamakReportDiagnostics,
 	val expectedDiagnostics: PayamakReportDiagnostics?,
 	val decidedDiagnostics: PayamakReportDiagnostics?,
+	val created: Jinstant,
+	val updated: Jinstant,
+	val deleted: Jinstant?,
 ) {
 	companion object {
 		fun create(entity: PayamakReportEntity) = PayamakReportProtectedPortable(
@@ -32,6 +36,9 @@ class PayamakReportProtectedPortable(
 			entity.detectedDiagnostics,
 			entity.expectedDiagnostics,
 			entity.decidedDiagnostics,
+			entity.created,
+			entity.updated,
+			entity.deleted,
 		)
 	}
 }

@@ -20,7 +20,7 @@ import kotlin.test.assertFailsWith
 
 class PayamakReportProtectedServiceBatchUpdateTest : PayamakReportProtectedServiceTestBase() {
 	@Test
-	fun `update stores the decision and comment on every listed report`() {
+	fun `when several reports are updated, then the decision and comment are stored on each`() {
 		// Arrange
 		val first = report(state = PayamakReportStates.POSTPONED, flagged = true)
 		val second = report(state = PayamakReportStates.PENDING)
@@ -50,7 +50,7 @@ class PayamakReportProtectedServiceBatchUpdateTest : PayamakReportProtectedServi
 	}
 
 	@Test
-	fun `update clears the comment when it is null`() {
+	fun `when the comment is null, then the stored comment is cleared`() {
 		// Arrange
 		val entity = report(reviewerComment = "old note", decidedDiagnostics = PayamakReportDiagnostics.Spam)
 		givenAll(entity)
@@ -75,7 +75,7 @@ class PayamakReportProtectedServiceBatchUpdateTest : PayamakReportProtectedServi
 	}
 
 	@Test
-	fun `update applies one report once when its id is repeated`() {
+	fun `when a report id is repeated, then the report is updated once`() {
 		// Arrange
 		val entity = report()
 		givenAll(entity)
@@ -98,7 +98,7 @@ class PayamakReportProtectedServiceBatchUpdateTest : PayamakReportProtectedServi
 	}
 
 	@Test
-	fun `update rejects an empty id list`() {
+	fun `when the id list is empty, then the update is rejected`() {
 		// Arrange
 		// No reports are loaded.
 
@@ -122,7 +122,7 @@ class PayamakReportProtectedServiceBatchUpdateTest : PayamakReportProtectedServi
 	}
 
 	@Test
-	fun `update rejects the batch when any report is missing`() {
+	fun `when any report is missing, then the batch is rejected`() {
 		// Arrange
 		val entity = report(reviewerComment = "untouched")
 		val missing = UUID.randomUUID()

@@ -6,10 +6,12 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Index
 import jakarta.persistence.UniqueConstraint
-import no1.payamax.api.config.r2dbc.Sequenced
+import no1.payamax.api.config.r2dbc.EntityBase
 import org.hibernate.annotations.ColumnDefault
 import org.springframework.data.annotation.ReadOnlyProperty
+import org.springframework.data.relational.core.mapping.InsertOnlyProperty
 import org.springframework.data.relational.core.mapping.Table
+import java.time.Instant as Jinstant
 import java.util.UUID
 import jakarta.persistence.Id as JpaId
 import jakarta.persistence.Table as JpaTable
@@ -61,4 +63,10 @@ class PayamakReportEntity(
 	@ReadOnlyProperty
 	@Column(insertable = false, updatable = false)
 	var isExpectedEqualsDetected: Boolean = false,
-) : Sequenced
+
+	@InsertOnlyProperty
+	@Column(updatable = false)
+	override var created: Jinstant = Jinstant.now(),
+	override var updated: Jinstant = created,
+	override var deleted: Jinstant? = null,
+) : EntityBase

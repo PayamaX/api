@@ -15,7 +15,7 @@ import java.util.UUID
 class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns every report for ROLE_ADMIN`() {
+	fun `when a caller with ROLE_ADMIN lists the reports, then every report is returned`() {
 		// Arrange
 		val reports = runBlocking { insertSamples() }
 
@@ -29,7 +29,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns an empty page when nothing is stored`() {
+	fun `when nothing is stored, then an empty page is returned`() {
 		// Arrange
 		// clearDatabase() leaves the catalog empty.
 
@@ -42,7 +42,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `get rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN lists the reports, then access is forbidden`() {
 		// Arrange
 		// The caller is authenticated, without the admin role.
 
@@ -54,7 +54,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `get rejects a caller with no credentials`() {
+	fun `when a caller with no credentials lists the reports, then access is forbidden`() {
 		// Arrange
 		// No token and no authenticated test user.
 
@@ -66,7 +66,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `get rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience lists the reports, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -78,7 +78,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `get rejects a malformed token`() {
+	fun `when a caller with a malformed token lists the reports, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 
@@ -91,7 +91,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters by state`() {
+	fun `when filtering by state, then only reports in that state are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -106,7 +106,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters by more than one state`() {
+	fun `when filtering by more than one state, then reports in any of those states are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -122,7 +122,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters by origin`() {
+	fun `when filtering by origin, then only reports from that origin are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -136,7 +136,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters by global id`() {
+	fun `when filtering by global id, then only that report is returned`() {
 		// Arrange
 		val reports = runBlocking { insertSamples() }
 		val notices = reports.first { it.origin == "Notices" }
@@ -150,7 +150,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters to flagged reports`() {
+	fun `when filtering by flagged, then only flagged reports are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -165,7 +165,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters to unflagged reports`() {
+	fun `when filtering by not flagged, then only unflagged reports are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -180,7 +180,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get applies state, origin, and flagged together`() {
+	fun `when filtering by state, origin and flagged, then only reports matching all of them are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -194,7 +194,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters to reports whose expected and detected diagnostics differ`() {
+	fun `when filtering by different diagnostics, then only reports whose expected and detected diagnostics differ are returned`() {
 		// Arrange
 		runBlocking {
 			insert(origin = "Alerts", expectedDiagnostics = "Spam")
@@ -218,7 +218,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get filters to reports whose expected and detected diagnostics match`() {
+	fun `when filtering by equal diagnostics, then only reports whose expected and detected diagnostics match are returned`() {
 		// Arrange
 		runBlocking {
 			insert(origin = "Alerts", expectedDiagnostics = "Spam")
@@ -240,7 +240,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get applies diagnostics difference together with origin`() {
+	fun `when filtering by different diagnostics and origin, then only reports matching both are returned`() {
 		// Arrange
 		runBlocking {
 			insert(origin = "Notices", expectedDiagnostics = "Useful")
@@ -260,7 +260,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns an empty page when nothing matches`() {
+	fun `when no report matches the filter, then an empty page is returned`() {
 		// Arrange
 		runBlocking { insertSamples() }
 
@@ -273,7 +273,7 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get rejects an unknown state`() {
+	fun `when the state is unknown, then the request is rejected`() {
 		// Arrange
 		val state = "NOPE"
 

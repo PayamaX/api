@@ -6,12 +6,13 @@ import jakarta.persistence.Index
 import jakarta.persistence.Id as JpaId
 import jakarta.persistence.Table as JpaTable
 import jakarta.persistence.UniqueConstraint
-import no1.payamax.api.config.r2dbc.Sequenced
+import no1.payamax.api.config.r2dbc.EntityBase
 import org.hibernate.annotations.ColumnDefault
 import org.springframework.data.annotation.Id
+import org.springframework.data.relational.core.mapping.InsertOnlyProperty
 import org.springframework.data.relational.core.mapping.Table
-import java.time.Instant
 import java.util.UUID
+import java.time.Instant as Jinstant
 
 @Entity
 @JpaTable(
@@ -31,8 +32,6 @@ class RankedOriginEntity(
 	@ColumnDefault("nextval('id')")
 	override var id: Long? = null,
 	override var globalId: UUID,
-	var updated: Instant,
-	var deleted: Instant?,
 
 	@Column(length = 32)
 	var origin: String,
@@ -40,4 +39,10 @@ class RankedOriginEntity(
 	var ownerGlobalId: UUID?,
 	var position: Int,
 	@Column(length = 512) var comment: String? = null,
-) : Sequenced
+
+	@InsertOnlyProperty
+	@Column(updatable = false)
+	override var created: Jinstant = Jinstant.now(),
+	override var updated: Jinstant = created,
+	override var deleted: Jinstant? = null,
+) : EntityBase

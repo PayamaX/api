@@ -16,7 +16,7 @@ import kotlin.test.assertFailsWith
 
 class PayamakReportProtectedServicePostponeTest : PayamakReportProtectedServiceTestBase() {
 	@Test
-	fun `postpone marks a pending report postponed and saves it`() {
+	fun `when a pending report is postponed, then it is marked postponed and saved`() {
 		// Arrange
 		val entity = report(state = PayamakReportStates.PENDING, flagged = false)
 		given(entity)
@@ -35,7 +35,7 @@ class PayamakReportProtectedServicePostponeTest : PayamakReportProtectedServiceT
 	}
 
 	@Test
-	fun `postpone marks a reviewed report postponed without changing the decision`() {
+	fun `when a reviewed report is postponed, then its decision is unchanged`() {
 		// Arrange
 		val entity = report(
 			state = PayamakReportStates.REVIEWED,
@@ -61,7 +61,7 @@ class PayamakReportProtectedServicePostponeTest : PayamakReportProtectedServiceT
 	}
 
 	@Test
-	fun `postpone does not save when the report is already postponed`() {
+	fun `when the report is already postponed, then it is not saved`() {
 		// Arrange
 		val entity = report(state = PayamakReportStates.POSTPONED, flagged = true, reviewerComment = "waiting")
 		given(entity)
@@ -80,7 +80,7 @@ class PayamakReportProtectedServicePostponeTest : PayamakReportProtectedServiceT
 	}
 
 	@Test
-	fun `postpone rejects a missing report`() {
+	fun `when the postponed report is missing, then the call is rejected`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 		given(null)

@@ -1,5 +1,6 @@
 package no1.payamax.api.modules.payamakreport.payamakreportruleprocessresult
 
+import java.time.Instant as Jinstant
 import java.util.UUID
 
 data class PayamakReportRuleProcessResultProtectedPortable(
@@ -12,6 +13,9 @@ data class PayamakReportRuleProcessResultProtectedPortable(
 	val userOverrideRank: Float?,
 	val processorProvidedComment: String?,
 	val position: Int,
+	val created: Jinstant,
+	val updated: Jinstant,
+	val deleted: Jinstant?,
 ) {
 	companion object {
 		fun create(entity: PayamakReportRuleProcessResultEntity): PayamakReportRuleProcessResultProtectedPortable = PayamakReportRuleProcessResultProtectedPortable(
@@ -24,6 +28,9 @@ data class PayamakReportRuleProcessResultProtectedPortable(
 			entity.userOverrideRank,
 			entity.processorProvidedComment,
 			entity.position,
+			entity.created,
+			entity.updated,
+			entity.deleted,
 		)
 	}
 }

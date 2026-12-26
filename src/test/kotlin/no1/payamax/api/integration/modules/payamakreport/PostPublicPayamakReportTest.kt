@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 
 class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	@Test
-	fun `post rejects an empty item list`() {
+	fun `when the item list is empty, then the post is rejected and nothing is stored`() {
 		// Arrange
 		val body = """{"items":[]}"""
 
@@ -28,7 +28,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects more than 100 items`() {
+	fun `when more than 100 items are posted, then the post is rejected and nothing is stored`() {
 		// Arrange
 		val body = reportsJson(count = 101)
 

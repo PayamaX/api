@@ -16,7 +16,7 @@ import org.springframework.data.relational.core.query.Criteria
 import org.springframework.data.relational.core.query.Query
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Service
-import java.time.Instant
+import java.time.Instant as Jinstant
 import java.util.*
 
 @Service
@@ -58,7 +58,7 @@ class RankedOriginProtectedService(
 	}
 
 	override suspend fun delete(globalId: UUID): RankedOriginProtectedPortable {
-		val now = Instant.now()
+		val now = Jinstant.now()
 		val item = repository.findOneByGlobalId(globalId) ?: throw EntityNotFoundException(RankedOriginEntity::class.java, globalId)
 		item.updated = now
 		item.deleted = now
@@ -67,7 +67,7 @@ class RankedOriginProtectedService(
 	}
 
 	override suspend fun delete(globalIds: Collection<UUID>) {
-		val now = Instant.now()
+		val now = Jinstant.now()
 		val items = repository.findAllByGlobalIdIn(globalIds)
 		for (item in items) {
 			item.updated = now

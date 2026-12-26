@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 class KeycloakRolesTest {
 	@Test
-	fun `uses roles from the login client when that client is an accepted audience`() {
+	fun `when the login client is an accepted audience, then its roles are used`() {
 		// Arrange
 		val claims = mapOf(
 			"azp" to "AMN",
@@ -25,7 +25,7 @@ class KeycloakRolesTest {
 	}
 
 	@Test
-	fun `uses the configured client when the login client is not an accepted audience`() {
+	fun `when the login client is not an accepted audience, then the roles of the configured client are used`() {
 		// Arrange
 		val claims = mapOf(
 			"azp" to "account",

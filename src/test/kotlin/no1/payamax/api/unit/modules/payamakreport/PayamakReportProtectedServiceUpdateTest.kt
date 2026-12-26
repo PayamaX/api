@@ -17,7 +17,7 @@ import kotlin.test.assertFailsWith
 
 class PayamakReportProtectedServiceUpdateTest : PayamakReportProtectedServiceTestBase() {
 	@Test
-	fun `update stores the decision and marks the report reviewed`() {
+	fun `when a report is updated, then the decision is stored and it is marked reviewed`() {
 		// Arrange
 		val entity = report(state = PayamakReportStates.POSTPONED, flagged = true)
 		given(entity)
@@ -40,7 +40,7 @@ class PayamakReportProtectedServiceUpdateTest : PayamakReportProtectedServiceTes
 	}
 
 	@Test
-	fun `update clears the reviewer comment`() {
+	fun `when the reviewer comment is null, then the stored comment is cleared`() {
 		// Arrange
 		val entity = report(reviewerComment = "old note", decidedDiagnostics = PayamakReportDiagnostics.Spam)
 		given(entity)
@@ -62,7 +62,7 @@ class PayamakReportProtectedServiceUpdateTest : PayamakReportProtectedServiceTes
 	}
 
 	@Test
-	fun `update rejects a missing report`() {
+	fun `when the updated report is missing, then the call is rejected`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 		given(null)

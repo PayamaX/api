@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `postpone marks a pending report postponed`() {
+	fun `when a pending report is postponed, then it is stored as postponed`() {
 		// Arrange
 		val globalId = runBlocking { insert(state = "PENDING", flagged = false) }
 
@@ -27,7 +27,7 @@ class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `postpone leaves a postponed report unchanged`() {
+	fun `when a postponed report is postponed again, then it is unchanged`() {
 		// Arrange
 		val globalId = runBlocking { insert(state = "POSTPONED", flagged = true, reviewerComment = "waiting") }
 
@@ -46,7 +46,7 @@ class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `postpone returns bad request when the report is missing`() {
+	fun `when the postponed report is missing, then the response is a bad request`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
@@ -59,7 +59,7 @@ class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `postpone rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN postpones a report, then access is forbidden`() {
 		// Arrange
 		// The caller is authenticated, without the admin role.
 
@@ -71,7 +71,7 @@ class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase
 	}
 
 	@Test
-	fun `postpone rejects a caller with no credentials`() {
+	fun `when a caller with no credentials postpones a report, then access is forbidden`() {
 		// Arrange
 		// No token and no authenticated test user.
 
@@ -83,7 +83,7 @@ class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase
 	}
 
 	@Test
-	fun `postpone rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience postpones a report, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -95,7 +95,7 @@ class PatchProtectedPayamakReportPostponeTest : PayamakReportProtectedV1TestBase
 	}
 
 	@Test
-	fun `postpone rejects a malformed token`() {
+	fun `when a caller with a malformed token postpones a report, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 

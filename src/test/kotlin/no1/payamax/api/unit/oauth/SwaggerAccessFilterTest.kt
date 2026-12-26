@@ -29,7 +29,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `allows documentation from an address inside a configured range`() {
+	fun `when the address is inside a configured range, then documentation is allowed`() {
 		// Arrange
 		val requests = listOf(
 			request("/swagger-ui/index.html", "172.18.0.4"),
@@ -48,7 +48,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `allows an IPv4 address carried as an IPv4-mapped IPv6 address`() {
+	fun `when an allowed IPv4 address is carried as an IPv4-mapped IPv6 address, then documentation is allowed`() {
 		// Arrange
 		val current = request("/v3/api-docs.yaml", "::ffff:10.8.0.4")
 
@@ -60,7 +60,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `allows documentation from anywhere when the caller has ROLE_ADMIN`() {
+	fun `when the caller has ROLE_ADMIN, then documentation is allowed from anywhere`() {
 		// Arrange
 		authenticate("ROLE_ADMIN")
 		val requests = listOf(
@@ -78,7 +78,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `rejects documentation from outside the ranges without ROLE_ADMIN`() {
+	fun `when the address is outside the ranges without ROLE_ADMIN, then documentation is rejected`() {
 		// Arrange
 		val requests = listOf(
 			request("/swagger-ui/index.html", "8.8.8.8"),
@@ -98,7 +98,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `rejects a caller that has some other role`() {
+	fun `when the caller has some other role, then documentation is rejected`() {
 		// Arrange
 		authenticate("ROLE_USER")
 		val current = request("/v3/api-docs", "8.8.8.8")
@@ -112,7 +112,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `leaves every other request alone`() {
+	fun `when the request is not for documentation, then it is left alone`() {
 		// Arrange
 		val current = request("/v1/protected/ranked-origins", "8.8.8.8")
 
@@ -124,7 +124,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `uses the path inside the context path`() {
+	fun `when the application has a context path, then the path inside it is used`() {
 		// Arrange
 		val documentation = request("/swagger-ui/index.html", "8.8.8.8", contextPath = "/payamax")
 		val api = request("/v1/protected/ranked-origins", "8.8.8.8", contextPath = "/payamax")
@@ -140,7 +140,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `with no ranges only ROLE_ADMIN may open the docs`() {
+	fun `when no ranges are configured, then a caller without ROLE_ADMIN is rejected`() {
 		// Arrange
 		val closed = accessFilter()
 		val anonymous = request("/v3/api-docs", "127.0.0.1")
@@ -151,8 +151,12 @@ class SwaggerAccessFilterTest {
 		// Assert
 		assertFalse(denied.continued)
 		assertTrue(denied.error is AccessDeniedException)
+	}
 
+	@Test
+	fun `when no ranges are configured, then a caller with ROLE_ADMIN is allowed`() {
 		// Arrange
+		val closed = accessFilter()
 		authenticate("ROLE_ADMIN")
 		val admin = request("/v3/api-docs", "8.8.8.8")
 
@@ -164,7 +168,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `ignores blank ranges`() {
+	fun `when some ranges are blank, then they are ignored`() {
 		// Arrange
 		val properties = SwaggerAccessProperties().apply {
 			allowedIpRanges = listOf(" 127.0.0.1 ", "", "  ")
@@ -179,7 +183,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `logs a failed IP check with the remote address and the configured ranges`() {
+	fun `when the IP check fails, then the remote address and the configured ranges are logged`() {
 		// Arrange
 		val outside = request("/v3/api-docs", "8.8.8.8")
 		val mapped = request("/v3/api-docs.yaml", "::ffff:203.0.113.10")
@@ -194,7 +198,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `logs a failed IP check when ROLE_ADMIN is allowed from outside the ranges`() {
+	fun `when ROLE_ADMIN is allowed from outside the ranges, then the failed IP check is logged`() {
 		// Arrange
 		authenticate("ROLE_ADMIN")
 		val current = request("/swagger-ui/index.html", "8.8.8.8")
@@ -210,7 +214,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `does not log an IP check failure for an address inside a CIDR range`() {
+	fun `when the address is inside a CIDR range, then no IP check failure is logged`() {
 		// Arrange
 		val current = request("/v3/api-docs", "172.18.0.4")
 
@@ -225,7 +229,7 @@ class SwaggerAccessFilterTest {
 	}
 
 	@Test
-	fun `rejects a range that is not an IP address`() {
+	fun `when a range is not an IP address, then it is rejected`() {
 		// Arrange
 		val properties = SwaggerAccessProperties().apply { allowedIpRanges = listOf("localhost") }
 

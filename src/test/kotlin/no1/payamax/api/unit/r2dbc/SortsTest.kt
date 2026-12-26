@@ -16,7 +16,7 @@ class SortsTest {
 	private val sorts = Sorts(R2dbcMappingContext())
 
 	@Test
-	fun `an unknown sort property is a bad request`() {
+	fun `when the sort property is unknown, then the result is a bad request`() {
 		// Arrange
 		val pageable = PageRequest.of(0, 1, Sort.by("[\"string\"]"))
 
@@ -31,7 +31,7 @@ class SortsTest {
 	}
 
 	@Test
-	fun `a sort name that is not a column is a bad request`() {
+	fun `when the sort name is not a column, then it is rejected by name`() {
 		// Arrange
 		val pageable = PageRequest.of(0, 1, Sort.by("string"))
 
@@ -45,7 +45,7 @@ class SortsTest {
 	}
 
 	@Test
-	fun `the first unknown property is reported when several are sent`() {
+	fun `when several sort properties are sent, then the first unknown one is reported`() {
 		// Arrange
 		val pageable = PageRequest.of(0, 1, Sort.by("origin", "missing"))
 
@@ -59,7 +59,7 @@ class SortsTest {
 	}
 
 	@Test
-	fun `entity properties and their columns are accepted`() {
+	fun `when sorting by entity properties or their columns, then they are accepted`() {
 		// Arrange
 		val pageable = PageRequest.of(
 			0,
@@ -75,7 +75,7 @@ class SortsTest {
 	}
 
 	@Test
-	fun `an unsorted page is accepted`() {
+	fun `when the page is unsorted, then it is accepted`() {
 		// Arrange
 		val pageable = PageRequest.of(0, 1)
 

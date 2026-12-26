@@ -48,14 +48,29 @@ class ClientVersionCheckTest : TestsSuper() {
 		// The same migration creates the tables first, which already exist here.
 		val migration = ClassPathResource(MIGRATION).getContentAsString(Charsets.UTF_8)
 		val inserts = migration.substring(migration.indexOf("insert into"))
-		database { ScriptUtils.executeSqlScript(it, ByteArrayResource(inserts.toByteArray())) }
+		// It ran before the timestamps existed, so they need a default while it is repeated.
+		database { connection ->
+			timestampDefaults("set default now()").forEach { connection.createStatement().use { statement -> statement.execute(it) } }
+			try {
+				ScriptUtils.executeSqlScript(connection, ByteArrayResource(inserts.toByteArray()))
+			} finally {
+				timestampDefaults("drop default").forEach { connection.createStatement().use { statement -> statement.execute(it) } }
+			}
+		}
 		versions.clear()
 	}
 
+	private fun timestampDefaults(change: String): List<String> =
+		listOf("client", "client_version", "client_version_endpoints")
+			.map { "alter table $it alter column created $change, alter column updated $change" }
+
 	@Test
-	fun `a request without a client is rejected`() {
+	fun `when a request names no client, then it is rejected`() {
+		// Arrange
+		val client: String? = null
+
 		// Act
-		val response = changes(client = null)
+		val response = changes(client)
 
 		// Assert
 		response.andExpect(status().isBadRequest)
@@ -63,9 +78,12 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `a browser can read the rejection`() {
+	fun `when a browser request is rejected, then the response carries the CORS headers`() {
+		// Arrange
+		val request = get(CHANGES).param("lastSynced", SYNCED).header(HttpHeaders.ORIGIN, ADMIN_ORIGIN)
+
 		// Act
-		val response = exchange(get(CHANGES).param("lastSynced", SYNCED).header(HttpHeaders.ORIGIN, ADMIN_ORIGIN))
+		val response = exchange(request)
 
 		// Assert
 		response.andExpect(status().isBadRequest)
@@ -74,8 +92,11 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `every shipped client is accepted ignoring case`() {
-		listOf("SWAGGER#1", "AMN#1", "AND#1", "swagger#1").forEach { client ->
+	fun `when a shipped client is sent in any case, then the request is accepted`() {
+		// Arrange
+		val clients = listOf("SWAGGER#1", "AMN#1", "AND#1", "swagger#1")
+
+		clients.forEach { client ->
 			// Act
 			val response = changes(client)
 
@@ -85,18 +106,24 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `the client may be sent as a query parameter`() {
+	fun `when the client is sent as a query parameter, then the request is accepted`() {
+		// Arrange
+		val request = get(CHANGES).param("lastSynced", SYNCED).param(CLIENT_VERSION_HEADER, "SWAGGER#1")
+
 		// Act
-		val response = exchange(get(CHANGES).param("lastSynced", SYNCED).param(CLIENT_VERSION_HEADER, "SWAGGER#1"))
+		val response = exchange(request)
 
 		// Assert
 		response.andExpect(status().isOk)
 	}
 
 	@Test
-	fun `an unknown client is rejected`() {
+	fun `when the client is unknown, then the request is rejected`() {
+		// Arrange
+		val client = "Unknown#1"
+
 		// Act
-		val response = changes("Unknown#1")
+		val response = changes(client)
 
 		// Assert
 		response.andExpect(status().isBadRequest)
@@ -104,9 +131,12 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `an overlong client is rejected`() {
+	fun `when the client is too long, then the request is rejected`() {
+		// Arrange
+		val client = "_".repeat(129)
+
 		// Act
-		val response = changes("_".repeat(129))
+		val response = changes(client)
 
 		// Assert
 		response.andExpect(status().isBadRequest)
@@ -114,12 +144,12 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `a deprecated client is told once where to upgrade`() {
+	fun `when the client is deprecated, then the response says once where to upgrade`() {
 		// Arrange
 		execute("update client_version set deprecation = '2020-01-01', expiration = '2999-01-01', download_link = 'http://pax/get/1' where version_key = 'SWAGGER#1'")
 		execute(
-			"insert into client_version (global_id, client_id, version_code, version_number, version_key, download_link, released, changes) " +
-				"values (gen_random_uuid(), 1, 'two', 2, 'SWAGGER#2', 'http://pax/get/2', now(), '')",
+			"insert into client_version (global_id, client_id, version_code, version_number, version_key, download_link, released, changes, created, updated) " +
+				"values (gen_random_uuid(), 1, 'two', 2, 'SWAGGER#2', 'http://pax/get/2', now(), '', now(), now())",
 		)
 
 		// Act
@@ -131,7 +161,7 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `an expired client must upgrade`() {
+	fun `when the client is expired, then an upgrade is required`() {
 		// Arrange
 		execute("update client_version set expiration = '2020-01-01' where version_key = 'SWAGGER#1'")
 
@@ -143,7 +173,7 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `a client that does not support the endpoints version must upgrade`() {
+	fun `when the client does not support the endpoints version, then an upgrade is required`() {
 		// Arrange
 		execute("update client_version_endpoints set endpoints_version = 2")
 
@@ -155,7 +185,7 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `the check is skipped while no version is defined`() {
+	fun `when no client version is defined, then the check is skipped`() {
 		// Arrange
 		execute("truncate client, client_version, client_version_endpoints")
 
@@ -167,8 +197,11 @@ class ClientVersionCheckTest : TestsSuper() {
 	}
 
 	@Test
-	fun `api docs need no client and document the header as required`() {
-		listOf("public", "protected").forEach { group ->
+	fun `when the api docs are requested without a client, then they document the header as required`() {
+		// Arrange
+		val groups = listOf("public", "protected")
+
+		groups.forEach { group ->
 			// Act
 			val response = exchange(get("/v3/api-docs/$group"))
 

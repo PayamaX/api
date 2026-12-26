@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 class DeleteProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `delete removes only the listed origins`() {
+	fun `when several origins are deleted, then only the listed origins are marked deleted`() {
 		// Arrange
 		val (titleId, numberId) = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
@@ -38,7 +38,7 @@ class DeleteProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `delete of listed origins rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN deletes several origins, then access is forbidden`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
@@ -54,7 +54,7 @@ class DeleteProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `delete of listed origins rejects a caller with no credentials`() {
+	fun `when a caller with no credentials deletes several origins, then access is forbidden`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
@@ -70,7 +70,7 @@ class DeleteProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `delete of listed origins rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience deletes several origins, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 		val titleId = runBlocking {
@@ -87,7 +87,7 @@ class DeleteProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `delete of listed origins rejects a malformed token`() {
+	fun `when a caller with a malformed token deletes several origins, then the response is unauthorized`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)

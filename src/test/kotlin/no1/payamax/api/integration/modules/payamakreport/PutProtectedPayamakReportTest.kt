@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put stores the decision and marks the report reviewed`() {
+	fun `when a report is reviewed, then the decision is stored and its state is reviewed`() {
 		// Arrange
 		val globalId = runBlocking { insert(origin = "PayamaX", state = "POSTPONED", flagged = true) }
 
@@ -35,7 +35,7 @@ class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put clears the reviewer comment when it is null`() {
+	fun `when the reviewer comment is null, then the stored comment is cleared`() {
 		// Arrange
 		val globalId = runBlocking {
 			insert(state = "PENDING", reviewerComment = "old note", decidedDiagnostics = "Spam")
@@ -56,7 +56,7 @@ class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `put returns bad request when the report is missing`() {
+	fun `when the reviewed report is missing, then the response is a bad request`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
@@ -69,7 +69,7 @@ class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `put rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN reviews a report, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -81,7 +81,7 @@ class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `put rejects a caller with no credentials`() {
+	fun `when a caller with no credentials reviews a report, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -93,7 +93,7 @@ class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `put rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience reviews a report, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -105,7 +105,7 @@ class PutProtectedPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `put rejects a malformed token`() {
+	fun `when a caller with a malformed token reviews a report, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 

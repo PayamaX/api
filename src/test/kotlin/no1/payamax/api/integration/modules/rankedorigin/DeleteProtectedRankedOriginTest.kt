@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 class DeleteProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `delete removes an origin`() {
+	fun `when an origin is deleted, then only that origin is marked deleted`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
@@ -46,7 +46,7 @@ class DeleteProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `delete of an unknown origin is a bad request`() {
+	fun `when the deleted origin is unknown, then the response is a bad request`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
@@ -64,7 +64,7 @@ class DeleteProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `delete rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN deletes an origin, then access is forbidden`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
@@ -80,7 +80,7 @@ class DeleteProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `delete rejects a caller with no credentials`() {
+	fun `when a caller with no credentials deletes an origin, then access is forbidden`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
@@ -96,7 +96,7 @@ class DeleteProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `delete rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience deletes an origin, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 		val titleId = runBlocking {
@@ -113,7 +113,7 @@ class DeleteProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `delete rejects a malformed token`() {
+	fun `when a caller with a malformed token deletes an origin, then the response is unauthorized`() {
 		// Arrange
 		val titleId = runBlocking {
 			insert("PayamaX", position = 1, rank = 1.0, owner = null)
