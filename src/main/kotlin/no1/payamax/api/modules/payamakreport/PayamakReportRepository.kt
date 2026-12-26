@@ -41,7 +41,7 @@ interface PayamakReportRepository : CoroutineCrudRepository<PayamakReportEntity,
 		           ro.deleted AS ranked_origin_deleted
 		    FROM payamak_report pr
 		    LEFT JOIN ranked_origin ro ON ro.origin = pr.origin AND ro.deleted IS NULL
-		    WHERE (:origin = '' OR pr.origin = :origin)
+		    WHERE (:origin = '' OR strpos(upper(pr.origin), upper(:origin)) > 0)
 		    GROUP BY pr.origin, ro.id, ro.global_id, ro.rank, ro.owner_global_id, ro.position, ro.comment, ro.created, ro.updated, ro.deleted
 		) summary
 		ORDER BY
@@ -65,7 +65,7 @@ interface PayamakReportRepository : CoroutineCrudRepository<PayamakReportEntity,
 		    SELECT pr.origin
 		    FROM payamak_report pr
 		    LEFT JOIN ranked_origin ro ON ro.origin = pr.origin AND ro.deleted IS NULL
-		    WHERE (:origin = '' OR pr.origin = :origin)
+		    WHERE (:origin = '' OR strpos(upper(pr.origin), upper(:origin)) > 0)
 		    GROUP BY pr.origin, ro.id, ro.global_id, ro.rank, ro.owner_global_id, ro.position, ro.comment, ro.created, ro.updated, ro.deleted
 		) summary
 		"""

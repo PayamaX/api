@@ -3,6 +3,7 @@ package no1.payamax.api.modules.payamakreport
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.reactor.awaitSingle
 import no1.payamax.api.config.r2dbc.Sorts
+import no1.payamax.api.config.r2dbc.containsText
 import no1.payamax.api.config.r2dbc.toPage
 import no1.payamax.api.exceptions.EntityNotFoundException
 import no1.payamax.api.exceptions.InvalidValueException
@@ -152,7 +153,7 @@ class PayamakReportProtectedService(
 				add(Criteria.where("globalId").`is`(filter.globalId))
 			}
 			if (!filter.origin.isNullOrBlank()) {
-				add(Criteria.where("origin").`is`(filter.origin))
+				add(Criteria.where("origin").containsText(filter.origin))
 			}
 			if (filter.flagged != null) {
 				add(Criteria.where("flagged").`is`(filter.flagged))
