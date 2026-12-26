@@ -8,5 +8,5 @@ import kotlin.time.Instant as Kinstant
 class KinstantConverter : Converter<String, Kinstant> {
 	override fun convert(source: String): Kinstant =
 		KinstantJson.parse(source)
-			?: throw IllegalArgumentException("Instant must use the seconds.nanos form, such as 2234.567890")
+			?: throw IllegalArgumentException("Instant must use the seconds.nanos form, such as 2234.567890000")
 }

@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `flag marks a report`() {
+	fun `when a report is flagged, then it is stored as flagged`() {
 		// Arrange
 		val globalId = runBlocking { insert(state = "PENDING", flagged = false) }
 
@@ -27,7 +27,7 @@ class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `flag clears a report flag`() {
+	fun `when a report is unflagged, then its flag is cleared`() {
 		// Arrange
 		val globalId = runBlocking { insert(state = "REVIEWED", flagged = true, decidedDiagnostics = "Useful") }
 
@@ -46,7 +46,7 @@ class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `flag returns bad request when the report is missing`() {
+	fun `when the flagged report is missing, then the response is a bad request`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
@@ -59,7 +59,7 @@ class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `flag rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN flags a report, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -71,7 +71,7 @@ class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `flag rejects a caller with no credentials`() {
+	fun `when a caller with no credentials flags a report, then access is forbidden`() {
 		// Arrange
 		// No token and no authenticated test user.
 
@@ -83,7 +83,7 @@ class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `flag rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience flags a report, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -95,7 +95,7 @@ class PatchProtectedPayamakReportFlagTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `flag rejects a malformed token`() {
+	fun `when a caller with a malformed token flags a report, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 

@@ -11,7 +11,7 @@ import java.util.*
 class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns every origin, including owned ones`() {
+	fun `when the origins are listed, then every origin is returned including owned ones`() {
 		// Arrange
 		val owner = UUID.randomUUID()
 		val ids = runBlocking {
@@ -46,7 +46,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get pages and sorts by position`() {
+	fun `when pages sorted by position are requested, then each page is returned in order`() {
 		// Arrange
 		runBlocking {
 			insert("09121234567", position = 3, rank = 0.75, owner = UUID.randomUUID())
@@ -56,6 +56,8 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 		// Act
 		val firstPage = getPage(page = 0, size = 2, sort = "position,asc")
+		val secondPage = getPage(page = 1, size = 2, sort = "position,asc")
+		val pastTheEnd = getPage(page = 5, size = 2, sort = "position,asc")
 
 		// Assert
 		firstPage
@@ -70,10 +72,6 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 			.andExpect(jsonPath("$.content[1].origin").value("Alerts"))
 			.andExpect(jsonPath("$.content[1].position").value(2))
 
-		// Act
-		val secondPage = getPage(page = 1, size = 2, sort = "position,asc")
-
-		// Assert
 		secondPage
 			.andExpect(status().isOk)
 			.andExpect(jsonPath("$.page.totalElements").value(3))
@@ -82,10 +80,6 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 			.andExpect(jsonPath("$.content[0].origin").value("09121234567"))
 			.andExpect(jsonPath("$.content[0].ownerGlobalId").exists())
 
-		// Act
-		val pastTheEnd = getPage(page = 5, size = 2, sort = "position,asc")
-
-		// Assert
 		pastTheEnd
 			.andExpect(status().isOk)
 			.andExpect(jsonPath("$.page.totalElements").value(3))
@@ -94,7 +88,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get rejects an unknown sort property`() {
+	fun `when the sort property is unknown, then the request is rejected`() {
 		// Arrange
 		val sort = """["string"]"""
 
@@ -112,7 +106,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns an empty page when nothing is stored`() {
+	fun `when nothing is stored, then an empty page is returned`() {
 		// Arrange
 		// clearDatabase() leaves the catalog empty.
 
@@ -128,7 +122,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `get rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN lists the origins, then access is forbidden`() {
 		// Arrange
 		// The caller is authenticated, without the admin role.
 
@@ -140,7 +134,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `get rejects a caller with no credentials`() {
+	fun `when a caller with no credentials lists the origins, then access is forbidden`() {
 		// Arrange
 		// No token and no authenticated test user.
 
@@ -152,7 +146,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `get rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience lists the origins, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -164,7 +158,7 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `get rejects a malformed token`() {
+	fun `when a caller with a malformed token lists the origins, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 

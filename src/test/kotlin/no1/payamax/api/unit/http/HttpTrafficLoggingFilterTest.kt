@@ -28,7 +28,7 @@ class HttpTrafficLoggingFilterTest {
 		.withUserConfiguration(HttpLogConfiguration::class.java)
 
 	@Test
-	fun `logging is disabled unless http-log enabled is true`() {
+	fun `when http-log enabled is not true, then logging is disabled`() {
 		// Arrange
 		val disabled = contextRunner.withPropertyValues("http-log.enabled=false")
 		val omitted = contextRunner
@@ -50,7 +50,7 @@ class HttpTrafficLoggingFilterTest {
 	}
 
 	@Test
-	fun `logs request and response headers and the request body`() {
+	fun `when an exchange is logged, then it has the headers of both sides and only the request body`() {
 		// Arrange
 		val request = MockHttpServletRequest("POST", "/origins")
 		request.queryString = "q=1"
@@ -93,7 +93,7 @@ class HttpTrafficLoggingFilterTest {
 	}
 
 	@Test
-	fun `logs a request body when content length is unknown and the request is wrapped`() {
+	fun `when the content length is unknown and the request is wrapped, then the request body is logged`() {
 		// Arrange
 		val request = object : MockHttpServletRequest("POST", "/origins") {
 			override fun getContentLength(): Int = -1
@@ -117,7 +117,7 @@ class HttpTrafficLoggingFilterTest {
 	}
 
 	@Test
-	fun `logs multipart field bodies and file metadata without file bytes`() {
+	fun `when a multipart request is logged, then it has field bodies and file metadata without file bytes`() {
 		// Arrange
 		val fileBytes = "FILE_BYTES_SHOULD_NOT_APPEAR".toByteArray(UTF_8)
 		val request = MockHttpServletRequest("POST", "/upload")
@@ -147,7 +147,7 @@ class HttpTrafficLoggingFilterTest {
 	}
 
 	@Test
-	fun `returns a binary response without logging its bytes`() {
+	fun `when the response is binary, then it is returned without logging its bytes`() {
 		// Arrange
 		val request = MockHttpServletRequest("GET", "/file")
 		val response = MockHttpServletResponse()
@@ -171,7 +171,7 @@ class HttpTrafficLoggingFilterTest {
 	}
 
 	@Test
-	fun `logs the request when processing fails and still throws`() {
+	fun `when processing fails, then the request is logged and the failure is still thrown`() {
 		// Arrange
 		val request = MockHttpServletRequest("POST", "/origins")
 		request.contentType = MediaType.APPLICATION_JSON_VALUE

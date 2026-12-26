@@ -33,7 +33,7 @@ class GlobalExceptionHandlerTest {
 		.build()
 
 	@Test
-	fun `invalid value is a bad request`() {
+	fun `when a value is invalid, then the response is a bad request`() {
 		// Arrange
 		val request = get("/invalid")
 
@@ -49,7 +49,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `invalid value keeps the exception message`() {
+	fun `when an invalid value has a message, then the response keeps it`() {
 		// Arrange
 		val request = get("/invalid-message")
 
@@ -63,7 +63,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `every super exception becomes a problem detail`() {
+	fun `when a super exception is thrown, then the response is a problem detail`() {
 		// Arrange
 		val request = get("/conflict")
 
@@ -81,7 +81,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `authentication failure is unauthorized`() {
+	fun `when authentication fails, then the response is unauthorized`() {
 		// Arrange
 		val request = get("/unauthenticated")
 
@@ -95,7 +95,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `access denied is forbidden`() {
+	fun `when access is denied, then the response is forbidden`() {
 		// Arrange
 		val request = get("/denied")
 
@@ -109,7 +109,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `unexpected failures hide the cause`() {
+	fun `when an unexpected failure is thrown, then the response hides the cause`() {
 		// Arrange
 		val request = get("/boom")
 
@@ -125,7 +125,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `invalid request content lists each rejected value`() {
+	fun `when the request content is invalid, then the response lists each rejected value`() {
 		// Arrange
 		val request = get("/invalid-content")
 
@@ -145,7 +145,7 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
-	fun `malformed json stays a bad request`() {
+	fun `when the json is malformed, then the response is a bad request`() {
 		// Arrange
 		val request = post("/echo")
 			.contentType(MediaType.APPLICATION_JSON)

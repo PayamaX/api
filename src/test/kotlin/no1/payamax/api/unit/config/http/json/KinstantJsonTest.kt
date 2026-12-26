@@ -4,8 +4,8 @@ import io.swagger.v3.core.converter.AnnotatedType
 import io.swagger.v3.core.converter.ModelConverters
 import no1.payamax.api.config.json.KinstantJson
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springdoc.core.converters.AdditionalModelsConverter
@@ -24,51 +24,70 @@ class KinstantJsonTest {
 	).build()
 
 	@Test
-	fun `an instant is a seconds and nanos string`() {
+	fun `when an instant is written, then it is a seconds and nanos string that reads back unchanged`() {
+		// Arrange
 		val instant = Kinstant.fromEpochSeconds(2, 234_567_890)
 
+		// Act
 		val json = mapper.writeValueAsString(instant)
+		val restored = mapper.readValue(json, Kinstant::class.java)
 
+		// Assert
 		assertEquals("\"2.234567890\"", json)
-		assertEquals(instant, mapper.readValue(json, Kinstant::class.java))
+		assertEquals(instant, restored)
 	}
 
 	@Test
-	fun `a negative instant keeps nanoseconds`() {
+	fun `when a negative instant is written, then it keeps its nanoseconds`() {
+		// Arrange
 		val instant = Kinstant.fromEpochSeconds(-1, 998_500_000)
 
+		// Act
 		val json = mapper.writeValueAsString(instant)
+		val restored = mapper.readValue(json, Kinstant::class.java)
 
+		// Assert
 		assertEquals("\"-1.998500000\"", json)
-		assertEquals(instant, mapper.readValue(json, Kinstant::class.java))
+		assertEquals(instant, restored)
 	}
 
 	@Test
-	fun `a field is one value`() {
-		val instant = Kinstant.fromEpochSeconds(1, 1)
+	fun `when an object with an instant is written, then the field is one value`() {
+		// Arrange
+		val sample = Sample(Kinstant.fromEpochSeconds(1, 1))
 
-		val json = mapper.writeValueAsString(Sample(instant))
+		// Act
+		val json = mapper.writeValueAsString(sample)
 
+		// Assert
 		assertEquals("""{"at":"1.000000001"}""", json)
 	}
 
 	@Test
-	fun `openapi describes an instant as one string`() {
+	fun `when openapi describes an instant, then it is one string`() {
+		// Arrange
 		KinstantJson.registerOpenApi()
 		val converters = ModelConverters()
 		converters.addConverter(AdditionalModelsConverter(ObjectMapperProvider(SpringDocConfigProperties())))
 
+		// Act
 		val schema = converters.resolveAsResolvedSchema(AnnotatedType(Kinstant::class.java)).schema
 
+		// Assert
 		assertTrue("string" in (schema.types ?: setOf(schema.type)))
 		assertNull(schema.properties)
 	}
 
 	@Test
-	fun `an object instant is rejected`() {
-		assertThrows(DatabindException::class.java) {
-			mapper.readValue("""{"epochSeconds":1,"nanosecondsOfSecond":2}""", Kinstant::class.java)
-		}
+	fun `when an instant is read from an object, then it is rejected`() {
+		// Arrange
+		val json = """{"epochSeconds":1,"nanosecondsOfSecond":2}"""
+
+		// Act
+		val failure = runCatching { mapper.readValue(json, Kinstant::class.java) }.exceptionOrNull()
+
+		// Assert
+		assertInstanceOf(DatabindException::class.java, failure)
 	}
 
 	private data class Sample(val at: Kinstant)

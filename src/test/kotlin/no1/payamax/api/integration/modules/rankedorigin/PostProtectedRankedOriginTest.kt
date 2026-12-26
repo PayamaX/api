@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post creates an origin`() {
+	fun `when a new origin is posted, then it is created`() {
 		// Arrange
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
@@ -38,7 +38,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post updates an origin matched by a title`() {
+	fun `when the posted title is already stored, then that origin is updated`() {
 		// Arrange
 		val origin = "PayamaX"
 		val owner = UUID.randomUUID()
@@ -74,7 +74,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post updates an origin matched by a gsm number`() {
+	fun `when the posted gsm number is already stored, then that origin is updated`() {
 		// Arrange
 		val origin = "09121234567"
 		val owner = UUID.randomUUID()
@@ -110,7 +110,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post accepts rank 0 and rank 1`() {
+	fun `when the rank is 0 or 1, then the origin is accepted`() {
 		// Arrange
 		val lowest = originJson(origin = "Alerts", rank = 0.0, position = 1)
 		val highest = originJson(origin = "Notices", rank = 1.0, position = 2)
@@ -136,7 +136,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post rejects a rank outside 0 to 1`() {
+	fun `when the rank is outside 0 to 1, then the origin is rejected`() {
 		// Arrange
 		val origin = "PayamaX"
 		runBlocking { insert(origin, position = 1, rank = 0.5, owner = null) }
@@ -165,7 +165,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `post rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN posts an origin, then access is forbidden`() {
 		// Arrange
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
@@ -178,7 +178,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects a caller with no credentials`() {
+	fun `when a caller with no credentials posts an origin, then access is forbidden`() {
 		// Arrange
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 
@@ -191,7 +191,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience posts an origin, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
@@ -205,7 +205,7 @@ class PostProtectedRankedOriginTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects a malformed token`() {
+	fun `when a caller with a malformed token posts an origin, then the response is unauthorized`() {
 		// Arrange
 		val body = originJson(origin = "Alerts", rank = 0.5, position = 4)
 

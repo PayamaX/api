@@ -9,7 +9,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 
 class SwaggerUiLogoutTest {
 	@Test
-	fun `adds an identity provider logout link to the authorize dialog`() {
+	fun `when the initializer is patched, then the authorize dialog has an identity provider logout link`() {
 		// Arrange
 		val logoutUrl = "https://auth.payamax.app/realms/pax/protocol/openid-connect/logout?client_id=SwaggerUI"
 		val template = initializerTemplate()
@@ -30,7 +30,7 @@ class SwaggerUiLogoutTest {
 	}
 
 	@Test
-	fun `escapes the logout url inside the generated script`() {
+	fun `when the logout url has special characters, then they are escaped in the generated script`() {
 		// Arrange
 		val template = initializerTemplate()
 		val logoutUrl = "https://auth.example/logout?client_id=a\"b<c>"
@@ -43,7 +43,7 @@ class SwaggerUiLogoutTest {
 	}
 
 	@Test
-	fun `rejects an initializer that swagger ui no longer generates`() {
+	fun `when the initializer has no plugins list, then it is rejected`() {
 		// Arrange
 		val template = "window.ui = SwaggerUIBundle({});"
 		val logoutUrl = "https://auth.example/logout"

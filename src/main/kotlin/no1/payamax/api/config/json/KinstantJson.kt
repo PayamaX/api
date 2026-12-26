@@ -32,7 +32,7 @@ class KinstantJson {
 				return ctxt.reportInputMismatch(Kinstant::class.java, "Instant must be a seconds.nanos string")
 			}
 			return parse(parser.valueAsString)
-				?: ctxt.reportInputMismatch(Kinstant::class.java, "Instant must use the seconds.nanos form, such as 2234.567890")
+				?: ctxt.reportInputMismatch(Kinstant::class.java, "Instant must use the seconds.nanos form, such as 2234.567890000")
 		}
 	}
 

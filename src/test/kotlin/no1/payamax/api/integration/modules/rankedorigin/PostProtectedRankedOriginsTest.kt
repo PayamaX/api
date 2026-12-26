@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post creates one origin and updates another`() {
+	fun `when a batch has a new and a stored origin, then one is created and the other is updated`() {
 		// Arrange
 		val owner = UUID.randomUUID()
 		val (globalId, untouched) = runBlocking {
@@ -61,7 +61,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post applies a later item to an origin created earlier in the batch`() {
+	fun `when a batch repeats an origin, then the later item is applied to it`() {
 		// Arrange
 		val body = batch(
 			originJson(origin = "Alerts", rank = 0.5, position = 1),
@@ -89,7 +89,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post rejects a rank outside 0 to 1 and writes nothing`() {
+	fun `when one rank is outside 0 to 1, then the batch is rejected and nothing is written`() {
 		// Arrange
 		val origin = "PayamaX"
 		runBlocking { insert(origin, position = 1, rank = 0.5, owner = null) }
@@ -114,7 +114,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `post rejects an empty item list`() {
+	fun `when the item list is empty, then the batch is rejected`() {
 		// Arrange
 		val body = """{"items":[]}"""
 
@@ -132,7 +132,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `post rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN posts several origins, then access is forbidden`() {
 		// Arrange
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 
@@ -145,7 +145,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects a caller with no credentials`() {
+	fun `when a caller with no credentials posts several origins, then access is forbidden`() {
 		// Arrange
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 
@@ -158,7 +158,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience posts several origins, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
@@ -172,7 +172,7 @@ class PostProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `post rejects a malformed token`() {
+	fun `when a caller with a malformed token posts several origins, then the response is unauthorized`() {
 		// Arrange
 		val body = batch(originJson(origin = "Alerts", rank = 0.5, position = 1))
 

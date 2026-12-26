@@ -13,8 +13,9 @@ import tools.jackson.databind.ValueSerializer
 import java.time.Instant as Jinstant
 
 /**
- * JSON form of [Jinstant]: epoch milliseconds, a dot, then the remaining nanoseconds
- * of that millisecond as six digits. `2234.567890` is 2234 ms and 567890 ns.
+ * JSON form of [Jinstant]: epoch seconds, a dot, then the nanoseconds of that second as
+ * nine digits. `2234.567890000` is 2234 s and 567890000 ns. The nanoseconds always count
+ * forward, so `-1.998500000` is 1.5 ms before the epoch.
  */
 @JacksonComponent
 class JinstantJson {
@@ -34,12 +35,12 @@ class JinstantJson {
 				return ctxt.reportInputMismatch(Jinstant::class.java, "Instant must be a seconds.nanos string")
 			}
 			return parse(parser.valueAsString)
-				?: ctxt.reportInputMismatch(Jinstant::class.java, "Instant must use the seconds.nanos form, such as 2234.567890")
+				?: ctxt.reportInputMismatch(Jinstant::class.java, "Instant must use the seconds.nanos form, such as 2234.567890000")
 		}
 	}
 
 	internal companion object {
-		private val TEXT = Regex("""(-|\\+)?(0|[1-9]\d*)\.(\d{9})""")
+		private val TEXT = Regex("""-?(0|[1-9]\d*)\.(\d{9})""")
 
 		fun registerOpenApi() {
 			SpringDocUtils.getConfig()
@@ -50,7 +51,7 @@ class JinstantJson {
 		fun openApiSchema(): StringSchema = StringSchema().apply {
 			pattern = "^${TEXT.pattern}$"
 			example = format(Jinstant.now())
-			description = "Epoch seconds, a dot, then the remaining nanoseconds."
+			description = "Epoch seconds, a dot, then the nanoseconds of that second as nine digits."
 		}
 
 		fun format(instant: Jinstant): String {

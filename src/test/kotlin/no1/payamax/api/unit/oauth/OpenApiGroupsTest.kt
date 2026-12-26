@@ -19,7 +19,7 @@ class OpenApiGroupsTest {
 	)
 
 	@Test
-	fun `protected document lists protected endpoints ignoring case`() {
+	fun `when the protected document is built, then it lists protected endpoints ignoring case`() {
 		// Arrange
 		val group = groups.protectedOpenApi()
 
@@ -31,7 +31,7 @@ class OpenApiGroupsTest {
 	}
 
 	@Test
-	fun `public document lists public endpoints ignoring case`() {
+	fun `when the public document is built, then it lists public endpoints ignoring case`() {
 		// Arrange
 		val group = groups.publicOpenApi()
 
@@ -43,7 +43,7 @@ class OpenApiGroupsTest {
 	}
 
 	@Test
-	fun `private document lists every other endpoint`() {
+	fun `when the private document is built, then it lists every other endpoint`() {
 		// Arrange
 		val group = groups.privateOpenApi()
 

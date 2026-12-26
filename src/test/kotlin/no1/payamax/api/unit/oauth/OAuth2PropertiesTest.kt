@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 
 class OAuth2PropertiesTest {
 	@Test
-	fun `uses the public realm url when no issuers are configured`() {
+	fun `when no issuers are configured, then the public realm url is used`() {
 		// Arrange
 		val properties = configured().apply { issuers = emptyList() }
 
@@ -20,7 +20,7 @@ class OAuth2PropertiesTest {
 	}
 
 	@Test
-	fun `uses configured issuers instead of the public realm url`() {
+	fun `when issuers are configured, then they are used instead of the public realm url`() {
 		// Arrange
 		val properties = configured().apply {
 			issuers = listOf(" https://auth.example/realms/pax/ ", "")
@@ -34,7 +34,7 @@ class OAuth2PropertiesTest {
 	}
 
 	@Test
-	fun `builds the identity provider end session url from the public realm`() {
+	fun `when the end session url is built, then it uses the public realm`() {
 		// Arrange
 		val properties = configured().apply { clientId = "Swagger UI" }
 
@@ -49,7 +49,7 @@ class OAuth2PropertiesTest {
 	}
 
 	@Test
-	fun `accepts configured audiences and the client id`() {
+	fun `when audiences are configured, then they and the client id are accepted`() {
 		// Arrange
 		val properties = configured()
 
@@ -61,7 +61,7 @@ class OAuth2PropertiesTest {
 	}
 
 	@Test
-	fun `rejects insecure metadata when https is required`() {
+	fun `when https is required, then insecure metadata is rejected`() {
 		// Arrange
 		val properties = configured().apply {
 			requiresSecureMetadata = true

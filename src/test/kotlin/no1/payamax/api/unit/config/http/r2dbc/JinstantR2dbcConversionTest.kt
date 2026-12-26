@@ -12,15 +12,19 @@ import java.time.Instant as Jinstant
 
 class JinstantR2dbcConversionTest {
 	@Test
-	fun `a jinstant is stored as utc local date time`() {
+	fun `when a jinstant is converted for storage, then it is a utc local date time that converts back unchanged`() {
+		// Arrange
 		val conversions = R2dbcCustomConversions.of(PostgresDialect.INSTANCE, jinstantConverters)
 		val service = GenericConversionService()
 		conversions.registerConvertersIn(service)
 		val instant = Jinstant.ofEpochSecond(2, 234_567_890)
 
+		// Act
 		val stored = service.convert(instant, LocalDateTime::class.java)
+		val restored = service.convert(stored, Jinstant::class.java)
 
+		// Assert
 		assertEquals(LocalDateTime.ofInstant(instant, ZoneOffset.UTC), stored)
-		assertEquals(instant, service.convert(stored, Jinstant::class.java))
+		assertEquals(instant, restored)
 	}
 }

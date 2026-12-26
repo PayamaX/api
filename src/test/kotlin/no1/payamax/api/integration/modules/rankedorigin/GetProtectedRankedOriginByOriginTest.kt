@@ -14,7 +14,7 @@ import java.util.UUID
 class GetProtectedRankedOriginByOriginTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get by origin returns that origin`() {
+	fun `when an origin is requested by its name, then that origin is returned`() {
 		// Arrange
 		val owner = UUID.randomUUID()
 		val globalId = runBlocking {
@@ -40,7 +40,7 @@ class GetProtectedRankedOriginByOriginTest : RankedOriginsProtectedV1TestBase() 
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get by origin accepts an encoded slash`() {
+	fun `when the origin name has an encoded slash, then that origin is returned`() {
 		// Arrange
 		val globalId = runBlocking {
 			insert("AA/JC", position = 1, rank = 0.5, owner = null)

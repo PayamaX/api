@@ -37,9 +37,12 @@ class KinstantTest : TestsSuper() {
 	private lateinit var mvcConversionService: ConversionService
 
 	@Test
-	fun `a kinstant is stored as utc and read back`() = runBlocking<Unit> {
+	fun `when a kinstant is inserted, then it is stored as utc and read back unchanged`() = runBlocking<Unit> {
+		// Arrange
+		val row = row()
+
 		// Act
-		val id = template.insert(row()).awaitSingle().id!!
+		val id = template.insert(row).awaitSingle().id!!
 
 		// Assert
 		val raw = client.sql("SELECT created FROM client WHERE id = :id").bind("id", id)
@@ -51,7 +54,7 @@ class KinstantTest : TestsSuper() {
 	}
 
 	@Test
-	fun `a kinstant can be used in criteria`() = runBlocking<Unit> {
+	fun `when a kinstant is used in criteria, then matching rows are found`() = runBlocking<Unit> {
 		// Arrange
 		template.insert(row()).awaitSingle()
 
@@ -65,12 +68,19 @@ class KinstantTest : TestsSuper() {
 	}
 
 	@Test
-	fun `the application reads and writes kinstant json and parameters`() {
-		val json = mapper.writeValueAsString(MOMENT)
+	fun `when the application converts a kinstant, then json and parameters use the seconds nanos form`() {
+		// Arrange
+		val text = "1577836800.123456000"
 
-		assertEquals("\"1577836800.123456000\"", json)
-		assertEquals(MOMENT, mapper.readValue(json, Kinstant::class.java))
-		assertEquals(MOMENT, mvcConversionService.convert("1577836800.123456000", Kinstant::class.java))
+		// Act
+		val json = mapper.writeValueAsString(MOMENT)
+		val fromJson = mapper.readValue(json, Kinstant::class.java)
+		val fromParameter = mvcConversionService.convert(text, Kinstant::class.java)
+
+		// Assert
+		assertEquals("\"$text\"", json)
+		assertEquals(MOMENT, fromJson)
+		assertEquals(MOMENT, fromParameter)
 	}
 
 	private fun row() = Row(null, UUID.randomUUID(), "test", MOMENT, MOMENT, null)

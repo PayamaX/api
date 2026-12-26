@@ -31,9 +31,12 @@ class EntityTimestampsTest : TestsSuper() {
 	private lateinit var reports: PayamakReportRepository
 
 	@Test
-	fun `insert stores equal created and updated and no deleted`() = runBlocking<Unit> {
+	fun `when an entity is inserted, then created equals updated and deleted is null`() = runBlocking<Unit> {
+		// Arrange
+		val entity = origin("Alerts")
+
 		// Act
-		val id = repository.save(origin("Alerts")).id!!
+		val id = repository.save(entity).id!!
 
 		// Assert
 		val stored = assertNotNull(repository.findById(id))
@@ -43,7 +46,7 @@ class EntityTimestampsTest : TestsSuper() {
 	}
 
 	@Test
-	fun `update advances updated and never writes created`() = runBlocking<Unit> {
+	fun `when an entity is updated, then updated advances and created is unchanged`() = runBlocking<Unit> {
 		// Arrange
 		val id = repository.save(origin("Alerts")).id!!
 		val loaded = assertNotNull(repository.findById(id))
@@ -60,7 +63,7 @@ class EntityTimestampsTest : TestsSuper() {
 	}
 
 	@Test
-	fun `saving several entities advances updated on each`() = runBlocking<Unit> {
+	fun `when several entities are saved again, then updated advances on each`() = runBlocking<Unit> {
 		// Arrange
 		val entities = repository.saveAll(listOf(origin("Alerts"), origin("PayamaX"))).toList()
 
@@ -74,7 +77,7 @@ class EntityTimestampsTest : TestsSuper() {
 	}
 
 	@Test
-	fun `report origins carry the timestamps of the ranked origin`() = runBlocking<Unit> {
+	fun `when report origins are listed, then they carry the timestamps of the ranked origin`() = runBlocking<Unit> {
 		// Arrange
 		repository.save(origin("Alerts"))
 		listOf("Alerts", "Unranked").forEach { reports.save(report(it)) }

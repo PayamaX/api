@@ -19,7 +19,8 @@ import java.time.Instant as Jinstant
 
 class RankedOriginsChangesQueryTest {
 	@Test
-	fun `query instants use the seconds nanos form`() {
+	fun `when query instants use the seconds nanos form, then they are parsed`() {
+		// Arrange
 		val provider = RecordingPublicContract()
 		val conversion = DefaultFormattingConversionService()
 		conversion.addConverter(JinstantConverter())
@@ -27,21 +28,25 @@ class RankedOriginsChangesQueryTest {
 			.setControllerAdvice(GlobalExceptionHandler())
 			.setConversionService(conversion)
 			.build()
+		val instant = Jinstant.ofEpochSecond(2, 234_567_890)
 
-		mockMvc.perform(
+		// Act
+		val response = mockMvc.perform(
 			get("/v1/public/ranked-origins/changes")
 				.param("lastSynced", "2.234567890")
 				.param("cursorInstant", "2.234567890")
 				.param("cursorIdentifier", "0"),
-		).andExpect(status().isOk)
+		)
 
-		val instant = Jinstant.ofEpochSecond(2, 234_567_890)
+		// Assert
+		response.andExpect(status().isOk)
 		assertEquals(instant, provider.lastSynced)
 		assertEquals(RankedOriginCursor(instant, 0), provider.cursor)
 	}
 
 	@Test
-	fun `a cursor needs both instant and identifier`() {
+	fun `when a cursor has an instant but no identifier, then the request is rejected`() {
+		// Arrange
 		val provider = RecordingPublicContract()
 		val conversion = DefaultFormattingConversionService()
 		conversion.addConverter(JinstantConverter())
@@ -50,6 +55,7 @@ class RankedOriginsChangesQueryTest {
 			.setConversionService(conversion)
 			.build()
 
+		// Act
 		val actions = mockMvc.perform(
 			get("/v1/public/ranked-origins/changes")
 				.param("lastSynced", "2.234567890")
@@ -57,6 +63,8 @@ class RankedOriginsChangesQueryTest {
 		)
 		val result = actions.andReturn()
 		val response = if (result.request.isAsyncStarted) mockMvc.perform(asyncDispatch(result)) else actions
+
+		// Assert
 		response
 			.andExpect(status().isBadRequest)
 			.andExpect(jsonPath("$.status").value(400))

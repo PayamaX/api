@@ -12,7 +12,7 @@ import java.util.UUID
 class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get by global id returns that origin`() {
+	fun `when an origin is requested by global id, then that origin is returned`() {
 		// Arrange
 		val owner = UUID.randomUUID()
 		val globalId = runBlocking {
@@ -38,7 +38,7 @@ class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase(
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get by global id returns bad request when the origin is missing`() {
+	fun `when the requested origin is missing, then the response is a bad request`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
@@ -53,7 +53,7 @@ class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase(
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `get by global id rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN requests an origin by global id, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -65,7 +65,7 @@ class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase(
 	}
 
 	@Test
-	fun `get by global id rejects a caller with no credentials`() {
+	fun `when a caller with no credentials requests an origin by global id, then access is forbidden`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 
@@ -77,7 +77,7 @@ class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase(
 	}
 
 	@Test
-	fun `get by global id rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience requests an origin by global id, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 		val globalId = UUID.randomUUID()
@@ -90,7 +90,7 @@ class GetProtectedRankedOriginByGlobalIdTest : RankedOriginsProtectedV1TestBase(
 	}
 
 	@Test
-	fun `get by global id rejects a malformed token`() {
+	fun `when a caller with a malformed token requests an origin by global id, then the response is unauthorized`() {
 		// Arrange
 		val globalId = UUID.randomUUID()
 

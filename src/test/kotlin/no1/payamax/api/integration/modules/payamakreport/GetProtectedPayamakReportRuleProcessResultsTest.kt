@@ -18,7 +18,7 @@ import java.util.UUID
 class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns the rule process results for that report`() {
+	fun `when the report has rule process results, then they are returned`() {
 		// Arrange
 		val (reportGlobalId, results) = runBlocking {
 			val reportGlobalId = insert()
@@ -40,7 +40,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns an empty list when the report has no results`() {
+	fun `when the report has no results, then an empty list is returned`() {
 		// Arrange
 		val reportGlobalId = runBlocking { insert() }
 
@@ -53,7 +53,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get returns bad request when the report is missing`() {
+	fun `when the report is missing, then the response is a bad request`() {
 		// Arrange
 		val missing = UUID.randomUUID()
 
@@ -66,7 +66,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
-	fun `get rejects a report id that is not a uuid`() {
+	fun `when the report id is not a uuid, then the request is rejected`() {
 		// Arrange
 		val request = get(RESULTS)
 			.param("payamakReportGlobalId", "not-a-uuid")
@@ -86,7 +86,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 
 	@Test
 	@WithMockUser(roles = ["USER"])
-	fun `get rejects a caller without ROLE_ADMIN`() {
+	fun `when a caller without ROLE_ADMIN requests the rule process results, then access is forbidden`() {
 		// Arrange
 		val reportGlobalId = UUID.randomUUID()
 
@@ -98,7 +98,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 	}
 
 	@Test
-	fun `get rejects a caller with no credentials`() {
+	fun `when a caller with no credentials requests the rule process results, then access is forbidden`() {
 		// Arrange
 		// No token and no authenticated test user.
 
@@ -110,7 +110,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 	}
 
 	@Test
-	fun `get rejects an untrusted audience`() {
+	fun `when a caller with an untrusted audience requests the rule process results, then the response is unauthorized`() {
 		// Arrange
 		val token = untrustedToken()
 
@@ -122,7 +122,7 @@ class GetProtectedPayamakReportRuleProcessResultsTest : PayamakReportProtectedV1
 	}
 
 	@Test
-	fun `get rejects a malformed token`() {
+	fun `when a caller with a malformed token requests the rule process results, then the response is unauthorized`() {
 		// Arrange
 		val token = "not-a-jwt"
 

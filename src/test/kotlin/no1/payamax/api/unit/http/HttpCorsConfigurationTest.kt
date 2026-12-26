@@ -24,7 +24,7 @@ class HttpCorsConfigurationTest {
 		.withUserConfiguration(HttpCorsConfiguration::class.java)
 
 	@Test
-	fun `publishes the source under the name Spring Security looks up`() {
+	fun `when the context starts, then the source has the name Spring Security looks up`() {
 		// Arrange
 		val runner = contextRunner.withPropertyValues(*configuredProperties())
 		var source: Any? = null
@@ -42,7 +42,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `the admin origin is taken from PAX_AMN_URL`() {
+	fun `when the application properties are read, then the admin origin is taken from PAX_AMN_URL`() {
 		// Arrange
 		val resource = checkNotNull(javaClass.classLoader.getResource("application.properties"))
 
@@ -57,7 +57,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `an unresolved admin url fails startup`() {
+	fun `when the admin url is unresolved, then startup fails`() {
 		// Arrange
 		val runner = contextRunner.withPropertyValues(*configuredProperties(origin = $$"${PAX_AMN_URL_MISSING}"))
 		var failure: Throwable? = null
@@ -72,7 +72,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `a blank admin url fails startup`() {
+	fun `when the admin url is blank, then startup fails`() {
 		// Arrange
 		val runner = contextRunner.withPropertyValues(*configuredProperties(origin = "   "))
 		var failure: Throwable? = null
@@ -87,7 +87,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects a max age that is not a duration`() {
+	fun `when the max age is not a duration, then startup fails`() {
 		// Arrange
 		val values = configuredProperties().map {
 			if (it.startsWith("cors.max-age=")) "cors.max-age=later" else it
@@ -105,7 +105,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `ignores blank origins`() {
+	fun `when some origins are blank, then they are ignored`() {
 		// Arrange
 		val properties = configured(" http://localhost:5173/ ", "", "  ")
 
@@ -118,7 +118,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects an origin that is not a scheme and host`() {
+	fun `when an origin is not a scheme and host, then it is rejected`() {
 		// Arrange
 		val properties = configured("https://admin.example/app")
 
@@ -130,7 +130,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects a wildcard origin`() {
+	fun `when an origin is a wildcard, then it is rejected`() {
 		// Arrange
 		val properties = configured("*")
 
@@ -142,7 +142,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `accepts an address origin`() {
+	fun `when an origin is an address, then it is accepted`() {
 		// Arrange
 		val properties = configured("http://[::1]:5173")
 
@@ -155,7 +155,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects a method that is not an http method`() {
+	fun `when a method is not an http method, then it is rejected`() {
 		// Arrange
 		val properties = configured("http://localhost:5173").apply { allowedMethods = listOf("GET", "FOO") }
 
@@ -167,7 +167,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects a blank header list`() {
+	fun `when every allowed header is blank, then the list is rejected`() {
 		// Arrange
 		val properties = configured("http://localhost:5173").apply { allowedHeaders = listOf("  ", "") }
 
@@ -179,7 +179,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects a wildcard exposed header when credentials are allowed`() {
+	fun `when credentials are allowed with a wildcard exposed header, then it is rejected`() {
 		// Arrange
 		val properties = configured("http://localhost:5173").apply {
 			allowCredentials = true
@@ -194,7 +194,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `rejects a max age that is not whole seconds`() {
+	fun `when the max age is not whole seconds, then it is rejected`() {
 		// Arrange
 		val properties = configured("http://localhost:5173").apply { maxAge = Duration.ofMillis(1500) }
 
@@ -206,7 +206,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `preflight from an allowed origin lists the requested headers`() {
+	fun `when a preflight comes from an allowed origin, then the response lists the requested headers`() {
 		// Arrange
 		val filter = CorsFilter(configured("http://localhost:5173").configurationSource())
 		val request = crossOrigin("OPTIONS", "http://localhost:5173")
@@ -230,7 +230,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `preflight uses the configured age methods and exposed headers`() {
+	fun `when a preflight is answered, then it uses the configured age, methods and allowed headers`() {
 		// Arrange
 		val properties = configured("https://admin.example").apply {
 			allowedMethods = listOf("get", "options")
@@ -257,7 +257,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `a method that was not configured is rejected`() {
+	fun `when a preflight asks for a method that was not configured, then it is rejected`() {
 		// Arrange
 		val properties = configured("http://localhost:5173").apply { allowedMethods = listOf("GET", "OPTIONS") }
 		val filter = CorsFilter(properties.configurationSource())
@@ -275,7 +275,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `an allowed origin can read the response`() {
+	fun `when a request comes from an allowed origin, then that origin can read the response`() {
 		// Arrange
 		val properties = configured("https://admin.example").apply { exposedHeaders = listOf("Location") }
 		val filter = CorsFilter(properties.configurationSource())
@@ -293,7 +293,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `a different origin is rejected before the application runs`() {
+	fun `when a request comes from a different origin, then it is rejected before the application runs`() {
 		// Arrange
 		val filter = CorsFilter(configured("http://localhost:5173").configurationSource())
 		val request = crossOrigin("GET", "https://elsewhere.example")
@@ -311,7 +311,7 @@ class HttpCorsConfigurationTest {
 	}
 
 	@Test
-	fun `same origin requests are left alone`() {
+	fun `when a request comes from the same origin, then it is left alone`() {
 		// Arrange
 		val filter = CorsFilter(configured("http://localhost:5173").configurationSource())
 		val request = crossOrigin("POST", "http://localhost:19100", serverPort = 19100)

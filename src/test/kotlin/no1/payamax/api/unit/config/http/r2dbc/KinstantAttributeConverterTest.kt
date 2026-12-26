@@ -14,17 +14,23 @@ import kotlin.time.Instant as Kinstant
 
 class KinstantAttributeConverterTest {
 	@Test
-	fun `a converted field has a timestamp column`() {
-		StandardServiceRegistryBuilder()
+	fun `when a kinstant field uses the attribute converter, then its column is a timestamp`() {
+		// Arrange
+		val registry = StandardServiceRegistryBuilder()
 			.applySetting("hibernate.dialect", PostgreSQLDialect::class.java.name)
 			.applySetting("hibernate.boot.allow_jdbc_metadata_access", false)
-			.build().use { registry ->
-				val metadata = MetadataSources(registry).addAnnotatedClass(KinstantSample::class.java).buildMetadata()
-				val column = metadata.getEntityBinding(KinstantSample::class.java.name)
-					.getProperty("moment").value.columns.single() as Column
+			.build()
 
-				assertEquals("timestamp(6)", column.getSqlType(metadata))
-			}
+		// Act
+		val columnType = registry.use {
+			val metadata = MetadataSources(it).addAnnotatedClass(KinstantSample::class.java).buildMetadata()
+			val column = metadata.getEntityBinding(KinstantSample::class.java.name)
+				.getProperty("moment").value.columns.single() as Column
+			column.getSqlType(metadata)
+		}
+
+		// Assert
+		assertEquals("timestamp(6)", columnType)
 	}
 }
 

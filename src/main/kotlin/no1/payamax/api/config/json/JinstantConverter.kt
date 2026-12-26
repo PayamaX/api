@@ -8,5 +8,5 @@ import java.time.Instant as Jinstant
 class JinstantConverter : Converter<String, Jinstant> {
 	override fun convert(source: String): Jinstant =
 		JinstantJson.parse(source)
-			?: throw IllegalArgumentException("Instant must use the seconds.nanos form, such as 2234.567890")
+			?: throw IllegalArgumentException("Instant must use the seconds.nanos form, such as 2234.567890000")
 }
