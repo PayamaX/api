@@ -198,7 +198,6 @@ abstract class TestsSuper {
 		)
 			.withImagePullPolicy(imagePull.policy)
 			.withNetwork(network)
-			.withImagePullPolicy(PullPolicy.defaultPolicy())
 			.withEnv("KC_HOSTNAME", "localhost")
 			.withEnv("KC_HOSTNAME_PORT", keycloakPort.toString())
 			.withEnv("KC_HOSTNAME_STRICT", "false")
