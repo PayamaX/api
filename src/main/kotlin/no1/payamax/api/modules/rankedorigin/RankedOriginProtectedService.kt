@@ -2,7 +2,9 @@ package no1.payamax.api.modules.rankedorigin
 
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.reactor.awaitSingle
+import no1.payamax.api.commons.isUsable
 import no1.payamax.api.config.r2dbc.Sorts
+import no1.payamax.api.config.r2dbc.containsText
 import no1.payamax.api.config.r2dbc.toPage
 import no1.payamax.api.exceptions.EntityNotFoundException
 import no1.payamax.api.modules.payamakreport.PayamakReportEntity
@@ -89,8 +91,8 @@ class RankedOriginProtectedService(
 			return Query.empty()
 		}
 		val criteria = buildList {
-			if (filter.origin?.isNotBlank() ?: false) {
-				add(Criteria.where("origin").`in`(filter.origin))
+			if (filter.origin.isUsable()) {
+				add(Criteria.where("origin").containsText(filter.origin!!))
 			}
 		}
 		return Query.query(Criteria.from(criteria))

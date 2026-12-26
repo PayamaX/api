@@ -180,6 +180,20 @@ class GetProtectedPayamakReportsTest : PayamakReportProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
+	fun `when filtering by part of an origin in another case, then the matching reports are returned`() {
+		// Arrange
+		runBlocking { insertSamples() }
+
+		// Act
+		val page = getReports(origin = "AYAMAx")
+
+		// Assert
+		page.expectOkPage(total = 1)
+			.expectReport(0, origin = "PayamaX", state = "PENDING", flagged = true)
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
 	fun `when filtering by state, origin and flagged, then only reports matching all of them are returned`() {
 		// Arrange
 		runBlocking { insertSamples() }

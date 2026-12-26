@@ -40,13 +40,16 @@ abstract class RankedOriginsProtectedV1TestBase : TestsSuper() {
 		return exchange(request)
 	}
 
-	protected fun getPage(token: String? = null, page: Int = 0, size: Int = 20, sort: String? = null): ResultActions {
+	protected fun getPage(token: String? = null, page: Int = 0, size: Int = 20, sort: String? = null, origin: String? = null): ResultActions {
 		var request = get(ORIGINS)
 			.param("page", page.toString())
 			.param("size", size.toString())
 			.accept(MediaType.APPLICATION_JSON)
 		if (sort != null) {
 			request = request.param("sort", sort)
+		}
+		if (origin != null) {
+			request = request.param("origin", origin)
 		}
 		if (token != null) {
 			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer $token")

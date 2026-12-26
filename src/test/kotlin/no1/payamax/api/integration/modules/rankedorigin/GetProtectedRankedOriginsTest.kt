@@ -106,6 +106,49 @@ class GetProtectedRankedOriginsTest : RankedOriginsProtectedV1TestBase() {
 
 	@Test
 	@WithMockUser(roles = ["ADMIN"])
+	fun `when filtering by part of an origin in another case, then the matching origins are returned`() {
+		// Arrange
+		runBlocking {
+			insert("PayamaX", position = 1, rank = 0.25, owner = null)
+			insert("Alerts", position = 2, rank = 0.5, owner = null)
+		}
+
+		// Act
+		val page = getPage(origin = "AYAMAx")
+
+		// Assert
+		page
+			.andExpect(status().isOk)
+			.andExpect(jsonPath("$.page.totalElements").value(1))
+			.andExpect(jsonPath("$.content.length()").value(1))
+			.andExpect(jsonPath("$.content[0].origin").value("PayamaX"))
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
+	fun `when the origin filter has wildcard characters, then they match literally`() {
+		// Arrange
+		runBlocking {
+			insert("50%_off", position = 1, rank = 0.25, owner = null)
+			insert("50 xoff", position = 2, rank = 0.5, owner = null)
+			insert("a\\b", position = 3, rank = 0.5, owner = null)
+		}
+
+		// Act
+		val wildcards = getPage(origin = "%_O")
+		val backslash = getPage(origin = "A\\B")
+
+		// Assert
+		wildcards
+			.andExpect(jsonPath("$.page.totalElements").value(1))
+			.andExpect(jsonPath("$.content[0].origin").value("50%_off"))
+		backslash
+			.andExpect(jsonPath("$.page.totalElements").value(1))
+			.andExpect(jsonPath("$.content[0].origin").value("a\\b"))
+	}
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
 	fun `when nothing is stored, then an empty page is returned`() {
 		// Arrange
 		// clearDatabase() leaves the catalog empty.
