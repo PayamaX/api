@@ -11,12 +11,11 @@ import java.util.UUID
 import jakarta.persistence.Table as JpaTable
 import java.time.Instant as Jinstant
 
-/** The key of a request that succeeded. */
+/** A request that succeeded. Its idempotency key is the [globalId]. */
 @Entity
 @JpaTable(
 	uniqueConstraints = [
 		UniqueConstraint(name = "uq__idempotency_key__global_id", columnNames = ["global_id"]),
-		UniqueConstraint(name = "uq__idempotency_key__key", columnNames = ["key"]),
 	],
 )
 @Table
@@ -26,10 +25,6 @@ class IdempotencyKeyEntity(
 	@ColumnDefault("nextval('id')")
 	override var id: Long? = null,
 	override var globalId: UUID,
-
-	@InsertOnlyProperty
-	@Column(updatable = false)
-	var key: UUID,
 
 	@InsertOnlyProperty
 	@Column(updatable = false)

@@ -21,7 +21,7 @@ class PayamakReportsPublicV1Controller(private val payamakReportPublicProvider: 
 	@PostMapping
 	suspend fun post(
 		@RequestBody @Valid input: PayamakReportPostPublicInput,
-		@RequestHeader(IDEMPOTENCY_HEADER, required = false) requestKey: UUID?,
+		@RequestHeader(IDEMPOTENCY_HEADER, required = false) idempotency: UUID?,
 		request: HttpServletRequest,
-	): Unit = payamakReportPublicProvider.persist(input, PayamakReportRequest.create(requestKey, request))
+	): Unit = payamakReportPublicProvider.persist(input, PayamakReportRequest.create(idempotency, request))
 }

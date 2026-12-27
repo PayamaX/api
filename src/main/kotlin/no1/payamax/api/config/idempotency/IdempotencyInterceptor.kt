@@ -50,7 +50,7 @@ class IdempotencyInterceptor(
 	}
 
 	private fun use(key: UUID): Mono<IdempotencyKeyEntity> =
-		Mono.defer { keys.getObject().save(IdempotencyKeyEntity(globalId = UUID.randomUUID(), key = key)) }
+		Mono.defer { keys.getObject().save(IdempotencyKeyEntity(globalId = key)) }
 			.onErrorMap(DuplicateKeyException::class.java) { IdempotencyKeyUsedException(key, it) }
 
 	/**
