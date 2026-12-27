@@ -1,5 +1,6 @@
 package no1.payamax.api.modules.payamakreport
 
+import no1.payamax.api.authentication.CurrentUserContract
 import no1.payamax.api.modules.payamakreport.payamakreportruleprocessresult.PayamakReportRuleProcessResultEntity
 import no1.payamax.api.modules.payamakreport.payamakreportruleprocessresult.PayamakReportRuleProcessResultRepository
 import org.springframework.stereotype.Service
@@ -9,8 +10,10 @@ import java.util.UUID
 class PayamakReportPublicService(
 	private val repo: PayamakReportRepository,
 	private val ruleReportRepo: PayamakReportRuleProcessResultRepository,
+	private val currentUserProvider: CurrentUserContract,
 ) : PayamakReportPublicContract {
 	override suspend fun persist(input: PayamakReportPostPublicInput, request: PayamakReportRequest) {
+		val currentUserId = currentUserProvider.getId()
 		for (item in input.items) {
 			val entity = PayamakReportEntity(
 				null,
@@ -19,13 +22,14 @@ class PayamakReportPublicService(
 				item.origin,
 				item.body,
 				item.sha512,
-				request.userGlobalId,
+				currentUserId,
 				item.reporterComment,
 				null,
 				false,
 				item.detectedDiagnostics,
 				item.expectedDiagnostics,
 				null,
+				requestKey = request.key,
 				requestIp = request.ip,
 				requestClient = request.client,
 				requestUserAgent = request.userAgent,

@@ -66,6 +66,10 @@ class PayamakReportEntity(
 
 	/** See [PayamakReportRequest]. Null when the report was stored before requests were recorded. */
 	@InsertOnlyProperty
+	@Column(updatable = false)
+	var requestKey: UUID? = null,
+
+	@InsertOnlyProperty
 	@Column(length = PayamakReportRequest.IP_LENGTH, updatable = false)
 	var requestIp: String? = null,
 

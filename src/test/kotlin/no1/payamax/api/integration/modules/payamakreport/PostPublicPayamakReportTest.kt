@@ -14,7 +14,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.Base64
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	@Test
@@ -23,7 +25,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val body = """{"items":[]}"""
 
 		// Act
-		val response = submit(body, readerToken())
+		val response = submit(body)
 
 		// Assert
 		expectItemCountRejected(response)
@@ -36,7 +38,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val body = reportsJson(count = 101)
 
 		// Act
-		val response = submit(body, readerToken())
+		val response = submit(body)
 
 		// Assert
 		expectItemCountRejected(response)
@@ -46,7 +48,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	fun `when a user posts a report, then it is stored with the user, address, client, and user agent`() {
 		// Arrange
-		val token = androidToken()
+		val token = readerToken()
 		val request = post(REPORTS)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(reportJson("PayamaX"))
@@ -63,16 +65,36 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `when a report is posted without a token, then it is rejected and nothing is stored`() {
+	fun `when a report is posted without a token, then it is stored without a user`() {
 		// Arrange
 		val body = reportJson("PayamaX")
 
 		// Act
-		val response = submit(body, token = null)
+		val response = submit(body)
 
 		// Assert
-		response.expectForbidden()
-		runBlocking { assertNothingStored() }
+		response.andExpect(status().isOk)
+		val report = runBlocking { storedReport("PayamaX") }
+		assertNull(report.reporterUserGlobalId)
+		assertNotNull(report.requestIp)
+	}
+
+	@Test
+	fun `when reports are posted, then only those of the same request share a request key`() {
+		// Arrange
+		val together = """{"items":[${itemJson("first")},${itemJson("second")}]}"""
+		val alone = reportJson("third")
+
+		// Act
+		val responses = listOf(submit(together), submit(alone))
+
+		// Assert
+		responses.forEach { it.andExpect(status().isOk) }
+		val (first, second, third) = runBlocking { listOf("first", "second", "third").map { storedReport(it).requestKey } }
+		assertNotNull(first)
+		assertNotNull(third)
+		assertEquals(first, second)
+		assertNotEquals(first, third)
 	}
 
 	private fun subject(token: String): UUID {
@@ -80,7 +102,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		return UUID.fromString(Regex(""""sub"\s*:\s*"([^"]+)"""").find(claims)!!.groupValues[1])
 	}
 
-	private fun submit(body: String, token: String?): ResultActions {
+	private fun submit(body: String, token: String? = null): ResultActions {
 		val request = post(REPORTS)
 			.contentType(MediaType.APPLICATION_JSON)
 			.accept(MediaType.APPLICATION_JSON)
@@ -134,7 +156,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		return databaseClient.sql(
 			"""
 			SELECT id, global_id, origin, body, sha512, reporter_user_global_id, reporter_comment,
-			       detected_diagnostics, expected_diagnostics, request_ip, request_client, request_user_agent
+			       detected_diagnostics, expected_diagnostics, request_key, request_ip, request_client, request_user_agent
 			FROM payamak_report
 			WHERE origin = :origin
 			""".trimIndent(),
@@ -151,6 +173,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 					reporterComment = row.get("reporter_comment", String::class.java),
 					detectedDiagnostics = row.get("detected_diagnostics", String::class.java)!!,
 					expectedDiagnostics = row.get("expected_diagnostics", String::class.java),
+					requestKey = row.get("request_key", UUID::class.java),
 					requestIp = row.get("request_ip", String::class.java),
 					requestClient = row.get("request_client", String::class.java),
 					requestUserAgent = row.get("request_user_agent", String::class.java),
@@ -214,6 +237,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val reporterComment: String?,
 		val detectedDiagnostics: String,
 		val expectedDiagnostics: String?,
+		val requestKey: UUID?,
 		val requestIp: String?,
 		val requestClient: String?,
 		val requestUserAgent: String?,
