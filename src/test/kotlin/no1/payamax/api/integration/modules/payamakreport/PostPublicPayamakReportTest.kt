@@ -3,6 +3,7 @@ package no1.payamax.api.integration.modules.payamakreport
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.runBlocking
 import no1.payamax.api.modules.client.CLIENT_VERSION_HEADER
+import no1.payamax.api.modules.payamakreport.PayamakReportRequest
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -80,33 +81,62 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `when reports are posted, then only those of the same request share a request key`() {
+	fun `when a request key is sent, then all reports of the request are stored with it`() {
 		// Arrange
-		val together = """{"items":[${itemJson("first")},${itemJson("second")}]}"""
+		val key = UUID.randomUUID()
+
+		// Act
+		val response = submit(reportJson("first", "second"), requestKey = key.toString())
+
+		// Assert
+		response.andExpect(status().isOk)
+		assertEquals(listOf(key, key), storedRequestKeys("first", "second"))
+	}
+
+	@Test
+	fun `when no request key is sent, then each request gets its own`() {
+		// Arrange
 		val alone = reportJson("third")
 
 		// Act
-		val responses = listOf(submit(together), submit(alone))
+		val responses = listOf(submit(reportJson("first", "second")), submit(alone, requestKey = ""))
 
 		// Assert
 		responses.forEach { it.andExpect(status().isOk) }
-		val (first, second, third) = runBlocking { listOf("first", "second", "third").map { storedReport(it).requestKey } }
+		val (first, second, third) = storedRequestKeys("first", "second", "third")
 		assertNotNull(first)
 		assertNotNull(third)
 		assertEquals(first, second)
 		assertNotEquals(first, third)
 	}
 
+	@Test
+	fun `when the request key is not a UUID, then the request is rejected and nothing is stored`() {
+		// Arrange
+		val body = reportJson("PayamaX")
+
+		// Act
+		val response = submit(body, requestKey = "not-a-uuid")
+
+		// Assert
+		response.andExpect(status().isBadRequest)
+		runBlocking { assertNothingStored() }
+	}
+
+	private fun storedRequestKeys(vararg origins: String): List<UUID?> =
+		runBlocking { origins.map { storedReport(it).requestKey } }
+
 	private fun subject(token: String): UUID {
 		val claims = String(Base64.getUrlDecoder().decode(token.split(".")[1]))
 		return UUID.fromString(Regex(""""sub"\s*:\s*"([^"]+)"""").find(claims)!!.groupValues[1])
 	}
 
-	private fun submit(body: String, token: String? = null): ResultActions {
+	private fun submit(body: String, token: String? = null, requestKey: String? = null): ResultActions {
 		val request = post(REPORTS)
 			.contentType(MediaType.APPLICATION_JSON)
 			.accept(MediaType.APPLICATION_JSON)
 			.content(body)
+		if (requestKey != null) request.header(PayamakReportRequest.KEY_HEADER, requestKey)
 		return exchange(withToken(request, token))
 	}
 
@@ -217,7 +247,8 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 			.awaitSingle()
 	}
 
-	private fun reportJson(origin: String): String = """{"items":[${itemJson(origin)}]}"""
+	private fun reportJson(vararg origins: String): String =
+		"""{"items":[${origins.joinToString(",") { itemJson(it) }}]}"""
 
 	private fun reportsJson(count: Int): String {
 		val item = itemJson(origin = "bulk")

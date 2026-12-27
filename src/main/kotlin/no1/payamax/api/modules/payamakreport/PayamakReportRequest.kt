@@ -16,12 +16,13 @@ data class PayamakReportRequest(
 	val userAgent: String?,
 ) {
 	companion object {
+		const val KEY_HEADER = "request-key"
 		const val IP_LENGTH = 64
 		const val CLIENT_LENGTH = 128
 		const val USER_AGENT_LENGTH = 512
 
-		fun create(request: HttpServletRequest) = PayamakReportRequest(
-			UUID.randomUUID(),
+		fun create(key: UUID?, request: HttpServletRequest) = PayamakReportRequest(
+			key ?: UUID.randomUUID(),
 			clean(request.remoteAddr, IP_LENGTH),
 			clean(request.getHeader(CLIENT_VERSION_HEADER) ?: request.getParameter(CLIENT_VERSION_HEADER), CLIENT_LENGTH),
 			clean(request.getHeader(HttpHeaders.USER_AGENT), USER_AGENT_LENGTH),
