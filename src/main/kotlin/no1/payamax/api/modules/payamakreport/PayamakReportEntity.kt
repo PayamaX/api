@@ -64,6 +64,19 @@ class PayamakReportEntity(
 	@Column(insertable = false, updatable = false)
 	var isExpectedEqualsDetected: Boolean = false,
 
+	/** See [PayamakReportRequest]. Null when the report was stored before requests were recorded. */
+	@InsertOnlyProperty
+	@Column(length = PayamakReportRequest.IP_LENGTH, updatable = false)
+	var requestIp: String? = null,
+
+	@InsertOnlyProperty
+	@Column(length = PayamakReportRequest.CLIENT_LENGTH, updatable = false)
+	var requestClient: String? = null,
+
+	@InsertOnlyProperty
+	@Column(length = PayamakReportRequest.USER_AGENT_LENGTH, updatable = false)
+	var requestUserAgent: String? = null,
+
 	@InsertOnlyProperty
 	@Column(updatable = false)
 	override var created: Jinstant = Jinstant.now(),

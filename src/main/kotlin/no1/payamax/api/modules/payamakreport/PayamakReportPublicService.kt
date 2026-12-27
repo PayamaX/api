@@ -10,7 +10,7 @@ class PayamakReportPublicService(
 	private val repo: PayamakReportRepository,
 	private val ruleReportRepo: PayamakReportRuleProcessResultRepository,
 ) : PayamakReportPublicContract {
-	override suspend fun persist(input: PayamakReportPostPublicInput) {
+	override suspend fun persist(input: PayamakReportPostPublicInput, request: PayamakReportRequest) {
 		for (item in input.items) {
 			val entity = PayamakReportEntity(
 				null,
@@ -19,13 +19,16 @@ class PayamakReportPublicService(
 				item.origin,
 				item.body,
 				item.sha512,
-				null,
+				request.userGlobalId,
 				item.reporterComment,
 				null,
 				false,
 				item.detectedDiagnostics,
 				item.expectedDiagnostics,
 				null,
+				requestIp = request.ip,
+				requestClient = request.client,
+				requestUserAgent = request.userAgent,
 			)
 			val saved = repo.save(entity)
 			for (proc in item.processorsReports) {

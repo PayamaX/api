@@ -2,13 +2,16 @@ package no1.payamax.api.integration.modules.payamakreport
 
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.runBlocking
+import no1.payamax.api.modules.client.CLIENT_VERSION_HEADER
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.util.Base64
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -20,7 +23,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val body = """{"items":[]}"""
 
 		// Act
-		val response = submit(body)
+		val response = submit(body, readerToken())
 
 		// Assert
 		expectItemCountRejected(response)
@@ -33,14 +36,51 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val body = reportsJson(count = 101)
 
 		// Act
-		val response = submit(body)
+		val response = submit(body, readerToken())
 
 		// Assert
 		expectItemCountRejected(response)
 		runBlocking { assertNothingStored() }
 	}
 
-	private fun submit(body: String, token: String? = null): ResultActions {
+	@Test
+	fun `when a user posts a report, then it is stored with the user, address, client, and user agent`() {
+		// Arrange
+		val token = androidToken()
+		val request = post(REPORTS)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(reportJson("PayamaX"))
+			.header("X-Forwarded-For", "203.0.113.7")
+			.header(CLIENT_VERSION_HEADER, "AND#1")
+			.header(HttpHeaders.USER_AGENT, "a".repeat(600))
+
+		// Act
+		val response = exchange(withToken(request, token))
+
+		// Assert
+		response.andExpect(status().isOk)
+		runBlocking { assertStored("PayamaX", subject(token)) }
+	}
+
+	@Test
+	fun `when a report is posted without a token, then it is rejected and nothing is stored`() {
+		// Arrange
+		val body = reportJson("PayamaX")
+
+		// Act
+		val response = submit(body, token = null)
+
+		// Assert
+		response.expectForbidden()
+		runBlocking { assertNothingStored() }
+	}
+
+	private fun subject(token: String): UUID {
+		val claims = String(Base64.getUrlDecoder().decode(token.split(".")[1]))
+		return UUID.fromString(Regex(""""sub"\s*:\s*"([^"]+)"""").find(claims)!!.groupValues[1])
+	}
+
+	private fun submit(body: String, token: String?): ResultActions {
 		val request = post(REPORTS)
 			.contentType(MediaType.APPLICATION_JSON)
 			.accept(MediaType.APPLICATION_JSON)
@@ -76,6 +116,9 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		assertEquals("Spam", report.detectedDiagnostics)
 		assertEquals("Useful", report.expectedDiagnostics)
 		assertNotNull(report.globalId)
+		assertEquals("203.0.113.7", report.requestIp)
+		assertEquals("AND#1", report.requestClient)
+		assertEquals("a".repeat(512), report.requestUserAgent)
 
 		val results = storedResults(report.id)
 		assertEquals(
@@ -91,7 +134,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		return databaseClient.sql(
 			"""
 			SELECT id, global_id, origin, body, sha512, reporter_user_global_id, reporter_comment,
-			       detected_diagnostics, expected_diagnostics
+			       detected_diagnostics, expected_diagnostics, request_ip, request_client, request_user_agent
 			FROM payamak_report
 			WHERE origin = :origin
 			""".trimIndent(),
@@ -108,6 +151,9 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 					reporterComment = row.get("reporter_comment", String::class.java),
 					detectedDiagnostics = row.get("detected_diagnostics", String::class.java)!!,
 					expectedDiagnostics = row.get("expected_diagnostics", String::class.java),
+					requestIp = row.get("request_ip", String::class.java),
+					requestClient = row.get("request_client", String::class.java),
+					requestUserAgent = row.get("request_user_agent", String::class.java),
 				)
 			}
 			.one()
@@ -148,15 +194,15 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 			.awaitSingle()
 	}
 
-	private fun reportJson(origin: String, reporter: UUID): String = """{"items":[${itemJson(origin, reporter)}]}"""
+	private fun reportJson(origin: String): String = """{"items":[${itemJson(origin)}]}"""
 
 	private fun reportsJson(count: Int): String {
-		val item = itemJson(origin = "bulk", reporter = UUID.fromString("00000000-0000-0000-0000-000000000001"))
+		val item = itemJson(origin = "bulk")
 		return """{"items":[${List(count) { item }.joinToString(",")}]}"""
 	}
 
-	private fun itemJson(origin: String, reporter: UUID): String =
-		"""{"origin":"$origin","body":"hello from $origin","sha512":"$SHA512","moment":"1762963200.123456789","reporterUserGlobalId":"$reporter","reporterComment":"seen on device","calcedRank":0.5,"detectedDiagnostics":"Spam","expectedDiagnostics":"Useful","processorsReports":[{"processorName":"rule-a","processorVersion":12,"generalRank":0.25,"userOverrideRank":0.5,"processorProvidedComment":"kept","position":1},{"processorName":"rule-b","processorVersion":3,"generalRank":1.0,"userOverrideRank":null,"processorProvidedComment":"auto","position":2}]}"""
+	private fun itemJson(origin: String): String =
+		"""{"origin":"$origin","body":"hello from $origin","sha512":"$SHA512","moment":"1762963200.123456789","reporterComment":"seen on device","calcedRank":0.5,"detectedDiagnostics":"Spam","expectedDiagnostics":"Useful","processorsReports":[{"processorName":"rule-a","processorVersion":12,"generalRank":0.25,"userOverrideRank":0.5,"processorProvidedComment":"kept","position":1},{"processorName":"rule-b","processorVersion":3,"generalRank":1.0,"userOverrideRank":null,"processorProvidedComment":"auto","position":2}]}"""
 
 	private data class StoredReport(
 		val id: Long,
@@ -168,6 +214,9 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val reporterComment: String?,
 		val detectedDiagnostics: String,
 		val expectedDiagnostics: String?,
+		val requestIp: String?,
+		val requestClient: String?,
+		val requestUserAgent: String?,
 	)
 
 	private data class StoredResult(
