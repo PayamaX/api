@@ -18,7 +18,7 @@ class KeycloakRolesTest {
 		)
 
 		// Act
-		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("AMN", "SwaggerUI", "Android"))
+		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("AMN", "SwaggerUI", "AND"))
 
 		// Assert
 		assertEquals(setOf("default-roles-pax", "ADMIN"), roles)
@@ -36,7 +36,7 @@ class KeycloakRolesTest {
 		)
 
 		// Act
-		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("AMN", "SwaggerUI", "Android"))
+		val roles = keycloakRoles(claims, clientId = "SwaggerUI", audiences = setOf("AMN", "SwaggerUI", "AND"))
 
 		// Assert
 		assertEquals(setOf("Developer"), roles)
