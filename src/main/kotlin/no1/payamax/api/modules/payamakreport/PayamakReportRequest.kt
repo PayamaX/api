@@ -16,7 +16,6 @@ data class PayamakReportRequest(
 	val userAgent: String?,
 ) {
 	companion object {
-		const val KEY_HEADER = "request-key"
 		const val IP_LENGTH = 64
 		const val CLIENT_LENGTH = 128
 		const val USER_AGENT_LENGTH = 512

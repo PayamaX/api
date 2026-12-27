@@ -2,8 +2,8 @@ package no1.payamax.api.integration.modules.payamakreport
 
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.runBlocking
+import no1.payamax.api.config.idempotency.IDEMPOTENCY_HEADER
 import no1.payamax.api.modules.client.CLIENT_VERSION_HEADER
-import no1.payamax.api.modules.payamakreport.PayamakReportRequest
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -136,7 +136,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 			.contentType(MediaType.APPLICATION_JSON)
 			.accept(MediaType.APPLICATION_JSON)
 			.content(body)
-		if (requestKey != null) request.header(PayamakReportRequest.KEY_HEADER, requestKey)
+		if (requestKey != null) request.header(IDEMPOTENCY_HEADER, requestKey)
 		return exchange(withToken(request, token))
 	}
 

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation
 import jakarta.annotation.security.PermitAll
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
+import no1.payamax.api.config.idempotency.IDEMPOTENCY_HEADER
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
@@ -20,7 +21,7 @@ class PayamakReportsPublicV1Controller(private val payamakReportPublicProvider: 
 	@PostMapping
 	suspend fun post(
 		@RequestBody @Valid input: PayamakReportPostPublicInput,
-		@RequestHeader(PayamakReportRequest.KEY_HEADER, required = false) requestKey: UUID?,
+		@RequestHeader(IDEMPOTENCY_HEADER, required = false) requestKey: UUID?,
 		request: HttpServletRequest,
 	): Unit = payamakReportPublicProvider.persist(input, PayamakReportRequest.create(requestKey, request))
 }
