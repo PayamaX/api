@@ -107,6 +107,7 @@ class EntityTimestampsTest : TestsSuper() {
 		detectedDiagnostics = PayamakReportDiagnostics.Spam,
 		expectedDiagnostics = null,
 		decidedDiagnostics = null,
+		requestKey = UUID.randomUUID(),
 	)
 
 	private fun origin(origin: String) = RankedOriginEntity(

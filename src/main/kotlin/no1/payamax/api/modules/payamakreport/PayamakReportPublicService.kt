@@ -29,7 +29,7 @@ class PayamakReportPublicService(
 				item.detectedDiagnostics,
 				item.expectedDiagnostics,
 				null,
-				requestKey = request.key,
+				request.key,
 				requestIp = request.ip,
 				requestClient = request.client,
 				requestUserAgent = request.userAgent,

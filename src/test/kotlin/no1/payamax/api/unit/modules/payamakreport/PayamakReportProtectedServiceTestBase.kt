@@ -56,5 +56,6 @@ abstract class PayamakReportProtectedServiceTestBase {
 		detectedDiagnostics = PayamakReportDiagnostics.Spam,
 		expectedDiagnostics = null,
 		decidedDiagnostics = decidedDiagnostics,
+		requestKey = UUID.randomUUID(),
 	)
 }

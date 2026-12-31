@@ -15,9 +15,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.Base64
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	@Test
@@ -26,7 +24,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val body = """{"items":[]}"""
 
 		// Act
-		val response = submit(body)
+		val response = submit(body, readerToken())
 
 		// Assert
 		expectItemCountRejected(response)
@@ -39,7 +37,7 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 		val body = reportsJson(count = 101)
 
 		// Act
-		val response = submit(body)
+		val response = submit(body, readerToken())
 
 		// Assert
 		expectItemCountRejected(response)
@@ -49,12 +47,13 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	@Test
 	fun `when a user posts a report, then it is stored with the user, address, client, and user agent`() {
 		// Arrange
-		val token = readerToken()
+		val token = androidToken()
 		val request = post(REPORTS)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(reportJson("PayamaX"))
 			.header("X-Forwarded-For", "203.0.113.7")
 			.header(CLIENT_VERSION_HEADER, "AND#1")
+			.header(IDEMPOTENCY_HEADER, UUID.randomUUID())
 			.header(HttpHeaders.USER_AGENT, "a".repeat(600))
 
 		// Act
@@ -66,72 +65,50 @@ class PostPublicPayamakReportTest : PayamakReportProtectedV1TestBase() {
 	}
 
 	@Test
-	fun `when a report is posted without a token, then it is stored without a user`() {
+	fun `when a report is posted without a token, then it is rejected and nothing is stored`() {
 		// Arrange
 		val body = reportJson("PayamaX")
 
 		// Act
-		val response = submit(body)
+		val response = submit(body, token = null)
 
 		// Assert
-		response.andExpect(status().isOk)
-		val report = runBlocking { storedReport("PayamaX") }
-		assertNull(report.reporterUserGlobalId)
-		assertNotNull(report.requestIp)
+		response.expectForbidden()
+		runBlocking { assertNothingStored() }
 	}
 
 	@Test
-	fun `when a request key is sent, then all reports of the request are stored with it`() {
+	fun `when reports are posted together, then all are stored with the request key`() {
 		// Arrange
 		val key = UUID.randomUUID()
 
 		// Act
-		val response = submit(reportJson("first", "second"), requestKey = key.toString())
+		val response = submit(reportJson("first", "second"), readerToken(), key.toString())
 
 		// Assert
 		response.andExpect(status().isOk)
-		assertEquals(listOf(key, key), storedRequestKeys("first", "second"))
+		assertEquals(listOf(key, key), runBlocking { listOf(storedReport("first"), storedReport("second")) }.map { it.requestKey })
 	}
 
 	@Test
-	fun `when no request key is sent, then each request gets its own`() {
+	fun `when the request key is missing, empty, or not a UUID, then the request is rejected and nothing is stored`() {
 		// Arrange
-		val alone = reportJson("third")
+		val keys = listOf(null, "", "not-a-uuid")
 
 		// Act
-		val responses = listOf(submit(reportJson("first", "second")), submit(alone, requestKey = ""))
+		val responses = keys.map { submit(reportJson("PayamaX"), readerToken(), it) }
 
 		// Assert
-		responses.forEach { it.andExpect(status().isOk) }
-		val (first, second, third) = storedRequestKeys("first", "second", "third")
-		assertNotNull(first)
-		assertNotNull(third)
-		assertEquals(first, second)
-		assertNotEquals(first, third)
-	}
-
-	@Test
-	fun `when the request key is not a UUID, then the request is rejected and nothing is stored`() {
-		// Arrange
-		val body = reportJson("PayamaX")
-
-		// Act
-		val response = submit(body, requestKey = "not-a-uuid")
-
-		// Assert
-		response.andExpect(status().isBadRequest)
+		responses.forEach { it.andExpect(status().isBadRequest) }
 		runBlocking { assertNothingStored() }
 	}
-
-	private fun storedRequestKeys(vararg origins: String): List<UUID?> =
-		runBlocking { origins.map { storedReport(it).requestKey } }
 
 	private fun subject(token: String): UUID {
 		val claims = String(Base64.getUrlDecoder().decode(token.split(".")[1]))
 		return UUID.fromString(Regex(""""sub"\s*:\s*"([^"]+)"""").find(claims)!!.groupValues[1])
 	}
 
-	private fun submit(body: String, token: String? = null, requestKey: String? = null): ResultActions {
+	private fun submit(body: String, token: String?, requestKey: String? = UUID.randomUUID().toString()): ResultActions {
 		val request = post(REPORTS)
 			.contentType(MediaType.APPLICATION_JSON)
 			.accept(MediaType.APPLICATION_JSON)

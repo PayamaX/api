@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.jdbc.datasource.init.ScriptUtils
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -80,7 +81,7 @@ class ClientVersionCheckTest : TestsSuper() {
 	@Test
 	fun `when a browser request is rejected, then the response carries the CORS headers`() {
 		// Arrange
-		val request = get(CHANGES).param("lastSynced", SYNCED).header(HttpHeaders.ORIGIN, ADMIN_ORIGIN)
+		val request = getChanges().header(HttpHeaders.ORIGIN, ADMIN_ORIGIN)
 
 		// Act
 		val response = exchange(request)
@@ -108,7 +109,7 @@ class ClientVersionCheckTest : TestsSuper() {
 	@Test
 	fun `when the client is sent as a query parameter, then the request is accepted`() {
 		// Arrange
-		val request = get(CHANGES).param("lastSynced", SYNCED).param(CLIENT_VERSION_HEADER, "SWAGGER#1")
+		val request = getChanges().param(CLIENT_VERSION_HEADER, "SWAGGER#1")
 
 		// Act
 		val response = exchange(request)
@@ -212,8 +213,11 @@ class ClientVersionCheckTest : TestsSuper() {
 		}
 	}
 
+	private fun getChanges(): MockHttpServletRequestBuilder =
+		get(CHANGES).param("lastSynced", SYNCED).header(HttpHeaders.AUTHORIZATION, "Bearer ${readerToken()}")
+
 	private fun changes(client: String?): ResultActions {
-		val request = get(CHANGES).param("lastSynced", SYNCED)
+		val request = getChanges()
 		return exchange(if (client == null) request else request.header(CLIENT_VERSION_HEADER, client))
 	}
 
