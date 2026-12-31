@@ -56,6 +56,11 @@ class PayamakReportEntity(
 	@Enumerated(EnumType.STRING) var expectedDiagnostics: PayamakReportDiagnostics?,
 	@Enumerated(EnumType.STRING) var decidedDiagnostics: PayamakReportDiagnostics?,
 
+	/** Shared by the reports of one request. */
+	@InsertOnlyProperty
+	@Column(updatable = false)
+	var requestKey: UUID,
+
 	/**
 	 * PostgreSQL generated column:
 	 * `expected_diagnostics IS NOT DISTINCT FROM detected_diagnostics`
@@ -64,11 +69,7 @@ class PayamakReportEntity(
 	@Column(insertable = false, updatable = false)
 	var isExpectedEqualsDetected: Boolean = false,
 
-	/** See [PayamakReportRequest]. Null when the report was stored before requests were recorded. */
-	@InsertOnlyProperty
-	@Column(updatable = false)
-	var requestKey: UUID? = null,
-
+	/** See [PayamakReportRequest]. The values below are null when the report was stored before they were recorded. */
 	@InsertOnlyProperty
 	@Column(length = PayamakReportRequest.IP_LENGTH, updatable = false)
 	var requestIp: String? = null,

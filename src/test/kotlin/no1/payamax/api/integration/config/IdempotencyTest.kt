@@ -83,7 +83,7 @@ class IdempotencyTest : TestsSuper() {
 	@Test
 	fun `when a signed in user sends a key, then the report is stored with the user`() {
 		// Arrange
-		val request = report("PayamaX").header(HttpHeaders.AUTHORIZATION, "Bearer ${readerToken()}")
+		val request = report("PayamaX")
 
 		// Act
 		val response = send(request, key)
@@ -96,7 +96,7 @@ class IdempotencyTest : TestsSuper() {
 	@Test
 	fun `when a protected request repeats a key, then it is rejected`() {
 		// Arrange
-		send(report("first", "second"), key = null).andExpect(status().isOk)
+		send(report("first", "second"), UUID.randomUUID().toString()).andExpect(status().isOk)
 		val token = adminToken()
 		send(deletion(token, globalId("first")), key).andExpect(status().isOk)
 		val left = count("payamak_report")
@@ -123,13 +123,15 @@ class IdempotencyTest : TestsSuper() {
 	}
 
 	@Test
-	fun `when no key is sent, then equal requests are all accepted`() {
+	fun `when a protected request has no key, then it is accepted`() {
+		// Arrange
+		send(report("PayamaX"), key).andExpect(status().isOk)
+
 		// Act
-		val responses = List(2) { send(report("same"), key = null) }
+		val response = send(deletion(adminToken(), globalId("PayamaX")), key = null)
 
 		// Assert
-		responses.forEach { it.andExpect(status().isOk) }
-		assertEquals(2L, count("payamak_report"))
+		response.andExpect(status().isOk)
 	}
 
 	@Test
@@ -147,7 +149,7 @@ class IdempotencyTest : TestsSuper() {
 		val keys = listOf(key, key, "not-a-uuid")
 
 		// Act
-		val responses = keys.map { send(get(CHANGES).param("lastSynced", "2.234567890"), it) }
+		val responses = keys.map { send(changes(), it) }
 
 		// Assert
 		responses.forEach { it.andExpect(status().isOk) }
@@ -181,8 +183,14 @@ class IdempotencyTest : TestsSuper() {
 		val items = origins.joinToString(",") {
 			"""{"origin":"$it","body":"hello","sha512":"${"a".repeat(128)}","moment":"1762963200.123456789","reporterComment":"","calcedRank":0.5,"detectedDiagnostics":"Spam","expectedDiagnostics":"Useful","processorsReports":[]}"""
 		}
-		return post(REPORTS).contentType(MediaType.APPLICATION_JSON).content("""{"items":[$items]}""")
+		return post(REPORTS)
+			.contentType(MediaType.APPLICATION_JSON)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer ${readerToken()}")
+			.content("""{"items":[$items]}""")
 	}
+
+	private fun changes(): MockHttpServletRequestBuilder =
+		get(CHANGES).param("lastSynced", "2.234567890").header(HttpHeaders.AUTHORIZATION, "Bearer ${readerToken()}")
 
 	private fun deletion(token: String, globalId: UUID): MockHttpServletRequestBuilder =
 		delete(REPORTS_PROTECTED)

@@ -20,8 +20,8 @@ data class PayamakReportRequest(
 		const val CLIENT_LENGTH = 128
 		const val USER_AGENT_LENGTH = 512
 
-		fun create(key: UUID?, request: HttpServletRequest) = PayamakReportRequest(
-			key ?: UUID.randomUUID(),
+		fun create(key: UUID, request: HttpServletRequest) = PayamakReportRequest(
+			key,
 			clean(request.remoteAddr, IP_LENGTH),
 			clean(request.getHeader(CLIENT_VERSION_HEADER) ?: request.getParameter(CLIENT_VERSION_HEADER), CLIENT_LENGTH),
 			clean(request.getHeader(HttpHeaders.USER_AGENT), USER_AGENT_LENGTH),

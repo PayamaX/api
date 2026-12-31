@@ -86,9 +86,9 @@ abstract class PayamakReportProtectedV1TestBase : TestsSuper() {
 		var spec = databaseClient.sql(
 			"""
 			INSERT INTO payamak_report (
-				global_id, origin, state, flagged, detected_diagnostics, expected_diagnostics, body, reviewer_comment, decided_diagnostics, created, updated
+				global_id, origin, state, flagged, detected_diagnostics, expected_diagnostics, body, reviewer_comment, decided_diagnostics, request_key, created, updated
 			) VALUES (
-				:globalId, :origin, :state, :flagged, :detected, :expected, :body, :reviewerComment, :decidedDiagnostics, now() at time zone 'utc', now() at time zone 'utc'
+				:globalId, :origin, :state, :flagged, :detected, :expected, :body, :reviewerComment, :decidedDiagnostics, gen_random_uuid(), now() at time zone 'utc', now() at time zone 'utc'
 			)
 			""".trimIndent(),
 		)

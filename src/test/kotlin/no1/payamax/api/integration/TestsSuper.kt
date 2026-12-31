@@ -83,6 +83,9 @@ abstract class TestsSuper {
 
 	protected fun adminToken(): String = accessToken(REALM, ADMIN_CLIENT, ADMIN_USERNAME, PASSWORD)
 
+	/** What the Android app receives: its own client, and only the roles every user has. */
+	protected fun androidToken(): String = accessToken(REALM, ANDROID_CLIENT, USERNAME, PASSWORD)
+
 	protected fun untrustedToken(): String = accessToken(REALM, UNTRUSTED_CLIENT, USERNAME, PASSWORD)
 
 	protected val uuidPattern = "[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}"
@@ -113,6 +116,7 @@ abstract class TestsSuper {
 		private const val REALM = "pax"
 		private const val TRUSTED_CLIENT = "SwaggerUI"
 		private const val ADMIN_CLIENT = "AMN"
+		private const val ANDROID_CLIENT = "AND"
 		private const val UNTRUSTED_CLIENT = "admin-cli"
 		private const val USERNAME = "appuser@behzadian.com"
 		private const val ADMIN_USERNAME = "appadmin@behzadian.com"
